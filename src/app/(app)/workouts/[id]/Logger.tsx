@@ -250,7 +250,7 @@ export function Logger({
         <span className="num inline-flex h-8 items-center rounded-full bg-raised px-3 text-[13px] font-medium text-muted">
           {totalSets} {totalSets === 1 ? "set" : "sets"} logged
         </span>
-        {session.isDeload && <Badge tone="cool">Deload week, lighter on purpose</Badge>}
+        {session.isDeload && <Badge tone="cool">Lighter session on purpose</Badge>}
         {statusAction && <div className="ml-auto">{statusAction}</div>}
       </div>
 

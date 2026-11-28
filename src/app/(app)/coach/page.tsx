@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Activity, CalendarDays, Check, Dumbbell, Flame, Moon, Play, Scale, SlidersHorizontal, Sparkles } from "lucide-react";
 import { Submit } from "@/components/client";
+import { AskCoach } from "@/components/coach/AskCoach";
 import { ApplyPlanButton, ChangeButtons, ReplanButton, ReviewButton } from "@/components/coach/CoachControls";
 import { Badge, Card, EmptyState, LinkButton, PageHeader, SectionTitle, Textarea, cx } from "@/components/ui";
 import { hasAI } from "@/lib/ai/client";
@@ -40,6 +41,10 @@ export default async function CoachPage() {
         subtitle="Your week, replanned when life gets in the way, and reviewed against your training, food, weight and sleep."
         actions={<ReviewButton enabled={ai} hasReport={Boolean(report)} />}
       />
+
+      <div className="mb-3 sm:mb-4">
+        <AskCoach enabled={ai} />
+      </div>
 
       {/* This week */}
       <section className="card p-5">

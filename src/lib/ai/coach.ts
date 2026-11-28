@@ -7,6 +7,7 @@ import { addDays, fmtDay, rangeDays } from "@/lib/dates";
 import { getDayTotals, getNutritionState } from "@/lib/nutrition-data";
 import type { PlanState } from "@/lib/planner-data";
 import { trainingWeekdays } from "@/lib/planner";
+import { getMorningCheck } from "@/lib/readiness-check";
 import { EQUIPMENT, MUSCLES } from "@/lib/seed";
 import { getDailyMetrics } from "@/lib/wearables/read";
 import { askStructured } from "./client";
@@ -197,10 +198,11 @@ export async function buildCoachContext(plan: PlanState) {
 }
 
 export async function runCoach(plan: PlanState): Promise<CoachOutput> {
-  const context = await buildCoachContext(plan);
+  const [context, check] = await Promise.all([buildCoachContext(plan), getMorningCheck(plan.day)]);
+  const snapshot = { ...context, readinessToday: { level: check.level, score: check.score, notes: check.reasons } };
   return askStructured({
     system: SYSTEM,
-    prompt: `Here is my data snapshot.\n\n<snapshot>\n${JSON.stringify(context)}\n</snapshot>\n\nReview how I am going and plan the rest of my week.`,
+    prompt: `Here is my data snapshot.\n\n<snapshot>\n${JSON.stringify(snapshot)}\n</snapshot>\n\nReview how I am going and plan the rest of my week.`,
     schema: CoachOutput,
     mock: "coach",
     effort: "medium",

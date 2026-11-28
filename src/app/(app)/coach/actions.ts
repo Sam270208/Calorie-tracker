@@ -173,6 +173,15 @@ export async function skipPlanned(id: number) {
   refresh();
 }
 
+/** "How do you feel today?" from the morning readiness check. null clears it. */
+export async function setFeel(level: 1 | 2 | 3 | null) {
+  const date = today();
+  const where = { provider_date_metric: { provider: "manual", date, metric: "feel" } };
+  if (level == null) await db.wearableMetric.deleteMany({ where: { provider: "manual", date, metric: "feel" } });
+  else if ([1, 2, 3].includes(level)) await db.wearableMetric.upsert({ where, create: { provider: "manual", date, metric: "feel", value: level, unit: "", source: "manual" }, update: { value: level } });
+  refresh();
+}
+
 export async function saveCoachPrefs(fd: FormData) {
   const days = fd.getAll("trainingDays").map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6);
   await db.userSettings.update({ where: { id: 1 }, data: { trainingDays: days, coachNotes: String(fd.get("coachNotes") ?? "").slice(0, 1000) } });
@@ -190,6 +199,9 @@ export async function saveCoachPrefs(fd: FormData) {
 export async function startPlanned(fd: FormData) {
   const plan = await db.plannedWorkout.findUnique({ where: { id: Number(fd.get("planId")) } });
   if (!plan) redirect("/workouts");
+  // "Start lighter" from the readiness check: one set fewer per exercise, one more
+  // rep in reserve, and the session does not move my working weights either way.
+  const lighter = fd.get("lighter") === "1";
   const date = today();
   const custom = (Array.isArray(plan.exercises) ? plan.exercises : []) as { programExerciseId: number; sets: number }[];
   const include = { exercise: true, day: { include: { program: true } } } as const;
@@ -216,7 +228,13 @@ export async function startPlanned(fd: FormData) {
   }
 
   const session = await db.workoutSession.create({
-    data: { date, name: plan.name, programDayId, isDeload: periodisation.isDeload, notes: plan.note ? `Coach: ${plan.note}` : "" },
+    data: {
+      date,
+      name: plan.name,
+      programDayId,
+      isDeload: periodisation.isDeload || lighter,
+      notes: [plan.note ? `Coach: ${plan.note}` : "", lighter ? "Lighter session after a low readiness check." : ""].filter(Boolean).join(" "),
+    },
   });
   for (const [order, { pe, sets }] of picked.entries()) {
     let base = { sets, repMin: pe.repMin, repMax: pe.repMax, targetRir: pe.targetRir, targetWeightKg: pe.targetWeightKg };
@@ -233,10 +251,10 @@ export async function startPlanned(fd: FormData) {
         order,
         programExerciseId: pe.id,
         // A condensed session keeps the coach's set count even on a deload week.
-        sets: custom.length ? sets : rx.sets,
+        sets: lighter && !periodisation.isDeload ? Math.max(Math.min(2, sets), sets - 1) : custom.length ? sets : rx.sets,
         repMin: rx.repMin,
         repMax: rx.repMax,
-        targetRir: rx.targetRir,
+        targetRir: rx.targetRir + (lighter && !periodisation.isDeload ? 1 : 0),
         restSeconds: pe.restSeconds,
         targetWeightKg: rx.targetWeightKg,
         supersetGroup: custom.length ? null : pe.supersetGroup,
