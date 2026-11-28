@@ -13,17 +13,17 @@ export function Customise({ hidden }: { hidden: string[] }) {
   const [pending, start] = useTransition();
   return (
     <>
-      <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>
-        <SlidersHorizontal size={16} /> Customise
+      <Button size="sm" variant="soft" onClick={() => setOpen(true)}>
+        <SlidersHorizontal size={15} aria-hidden /> Customise
       </Button>
       <Sheet open={open} onClose={() => setOpen(false)} title="Dashboard cards">
         <ul className="space-y-1">
           {DASH_CARDS.map((c) => (
             <li key={c.id}>
-              <label className="flex cursor-pointer items-center gap-3 rounded-xl px-2 py-2.5 hover:bg-white/6">
+              <label className="flex h-12 cursor-pointer items-center gap-3 rounded-xl px-2 text-[15px] hover:bg-white/6">
                 <input
                   type="checkbox"
-                  className="h-5 w-5 accent-amber-400"
+                  className="h-5 w-5"
                   checked={!off.has(c.id)}
                   onChange={(e) => {
                     const next = new Set(off);
@@ -39,7 +39,7 @@ export function Customise({ hidden }: { hidden: string[] }) {
         </ul>
         <Button
           variant="primary"
-          className="mt-4 w-full"
+          size="lg" className="mt-5 w-full"
           disabled={pending}
           onClick={() =>
             start(async () => {

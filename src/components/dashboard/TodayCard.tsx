@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
+import { Flame, Plus } from "lucide-react";
 import { Segmented } from "@/components/client";
 import { Bar, Ring, btn, fmt } from "@/components/ui";
+import { SnapMeal } from "@/components/food/SnapMeal";
 import type { Targets } from "@/lib/nutrition";
 
 type Mode = "eaten" | "remaining";
@@ -16,7 +18,7 @@ const subscribe = (cb: () => void) => {
 const read = (): Mode => (typeof localStorage !== "undefined" && localStorage.getItem(KEY) === "remaining" ? "remaining" : "eaten");
 
 /** Today's calories and macros, switchable between "eaten so far" and "remaining". */
-export function TodayCard({ eaten, targets }: { eaten: { kcal: number; protein: number; carbs: number; fat: number }; targets: Targets }) {
+export function TodayCard({ eaten, targets, date, aiEnabled }: { eaten: { kcal: number; protein: number; carbs: number; fat: number }; targets: Targets; date: string; aiEnabled: boolean }) {
   const mode = useSyncExternalStore(subscribe, read, () => "eaten" as Mode);
   const setMode = (m: Mode) => {
     localStorage.setItem(KEY, m);
@@ -27,9 +29,11 @@ export function TodayCard({ eaten, targets }: { eaten: { kcal: number; protein: 
   const over = mode === "remaining" && kcal < 0;
 
   return (
-    <section className="card p-4 sm:p-5">
-      <div className="mb-4 flex items-center justify-between gap-2">
-        <h2 className="text-sm font-medium text-muted">Today</h2>
+    <section className="card flex h-full flex-col p-5">
+      <div className="mb-5 flex items-center justify-between gap-2">
+        <h2 className="flex items-center gap-1.5 text-[13px] font-semibold text-accent-soft">
+          <Flame size={15} aria-hidden /> Calories
+        </h2>
         <Segmented
           label="Show"
           value={mode}
@@ -40,14 +44,15 @@ export function TodayCard({ eaten, targets }: { eaten: { kcal: number; protein: 
           ]}
         />
       </div>
-      <div className="flex flex-col items-center gap-5 sm:flex-row sm:gap-8">
-        <Ring value={eaten.kcal} max={targets.calories} size={150} stroke={12}>
+
+      <div className="flex flex-1 items-center gap-5 sm:gap-8">
+        <Ring value={eaten.kcal} max={targets.calories} size={148} stroke={14}>
           <div>
-            <div className="text-3xl font-semibold tabular-nums">{fmt(Math.abs(kcal))}</div>
-            <div className="text-xs text-muted">{mode === "eaten" ? `of ${fmt(targets.calories)} kcal` : over ? "kcal over target" : "kcal remaining"}</div>
+            <div className="num text-[34px] font-semibold leading-none">{fmt(Math.abs(kcal))}</div>
+            <div className="mt-1.5 text-[12px] font-medium text-muted">{mode === "eaten" ? `of ${fmt(targets.calories)} kcal` : over ? "kcal over" : "kcal left"}</div>
           </div>
         </Ring>
-        <div className="w-full flex-1 space-y-3.5">
+        <div className="min-w-0 flex-1 space-y-4">
           {(
             [
               ["Protein", eaten.protein, targets.protein, "var(--color-protein)"],
@@ -58,11 +63,13 @@ export function TodayCard({ eaten, targets }: { eaten: { kcal: number; protein: 
             const n = show(v, t);
             return (
               <div key={label}>
-                <div className="mb-1.5 flex justify-between text-sm">
-                  <span className="text-muted">{label}</span>
-                  <span className="tabular-nums">
-                    {fmt(Math.abs(n))} g
-                    <span className="text-faint">{mode === "eaten" ? ` / ${t} g` : n < 0 ? " over" : " left"}</span>
+                <div className="mb-1.5 flex items-baseline justify-between gap-2">
+                  <span className="text-[13px] font-semibold" style={{ color }}>
+                    {label}
+                  </span>
+                  <span className="num text-[15px] font-semibold">
+                    {fmt(Math.abs(n))}
+                    <span className="font-sans text-[12px] font-normal tracking-normal text-faint">{mode === "eaten" ? ` / ${t} g` : n < 0 ? " g over" : " g left"}</span>
                   </span>
                 </div>
                 <Bar value={v} max={t} color={color} />
@@ -71,10 +78,12 @@ export function TodayCard({ eaten, targets }: { eaten: { kcal: number; protein: 
           })}
         </div>
       </div>
-      <div className="mt-5 flex gap-2">
-        <Link href="/food" className={btn({ variant: "primary" }, "flex-1")}>
-          Log food
+
+      <div className="mt-6 flex gap-2.5">
+        <Link href="/food" className={btn({ variant: "primary", size: "lg" }, "flex-1")}>
+          <Plus size={19} strokeWidth={2.6} aria-hidden /> Log food
         </Link>
+        <SnapMeal date={date} enabled={aiEnabled} variant="icon" />
       </div>
     </section>
   );

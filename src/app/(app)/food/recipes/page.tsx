@@ -14,7 +14,7 @@ export default async function RecipesPage() {
       {recipes.length === 0 ? (
         <EmptyState title="No recipes yet">Log a meal, then open its ⋯ menu and choose “Save this meal as a recipe”. After that you can log the whole bundle in one tap.</EmptyState>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
           {recipes.map((r) => {
             const t = r.items.reduce(
               (a, i) => ({ kcal: a.kcal + (i.food.kcal * i.grams) / 100, protein: a.protein + (i.food.protein * i.grams) / 100, carbs: a.carbs + (i.food.carbs * i.grams) / 100, fat: a.fat + (i.food.fat * i.grams) / 100 }),
@@ -23,7 +23,7 @@ export default async function RecipesPage() {
             return (
               <Card
                 key={r.id}
-                title={<span className="text-base text-fg">{r.name}</span>}
+                title={<span className="text-[17px] text-fg">{r.name}</span>}
                 action={
                   <form action={deleteRecipe.bind(null, r.id)}>
                     <Submit variant="ghost" size="sm" pendingText="…">
@@ -32,12 +32,12 @@ export default async function RecipesPage() {
                   </form>
                 }
               >
-                <p className="text-sm tabular-nums text-muted">
+                <p className="num text-[13px] text-muted">
                   {fmt(t.kcal)} kcal · P {fmt(t.protein)} · C {fmt(t.carbs)} · F {fmt(t.fat)}
                 </p>
-                <ul className="mt-2 space-y-1 text-sm">
+                <ul className="mt-3 divide-y divide-white/7 text-[15px]">
                   {r.items.map((i) => (
-                    <li key={i.id} className="flex justify-between gap-3">
+                    <li key={i.id} className="flex justify-between gap-3 py-2">
                       <span className="truncate">{i.food.name}</span>
                       <span className="tabular-nums text-faint">{fmt(i.grams)} g</span>
                     </li>

@@ -64,7 +64,7 @@ export function FoodForm({ food, initialName = "", onSaved, onCancel }: { food?:
         <Input value={v.name} onChange={set("name")} required autoFocus={!food} placeholder="e.g. Greek yoghurt" />
       </Field>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs text-muted">Values are</span>
+        <span className="text-[13px] font-medium text-muted">Values are</span>
         <Segmented
           label="Values basis"
           value={basis}

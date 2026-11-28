@@ -48,14 +48,17 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
   return (
     <>
       <PageHeader
+        eyebrow="Program"
         title={program.name}
-        subtitle={program.isActive ? <Badge tone="accent">Active program</Badge> : "Not active"}
+        subtitle={program.isActive ? <Badge tone="accent">Active</Badge> : "Not active"}
         actions={
           <>
-            <LinkButton href="/programs">All programs</LinkButton>
+            <LinkButton href="/programs" size="sm" className="max-lg:hidden">
+              All programs
+            </LinkButton>
             <form action={program.isActive ? deactivateProgram : setActiveProgram}>
               <input type="hidden" name="id" value={program.id} />
-              <Submit variant={program.isActive ? "soft" : "primary"} pendingText="…">
+              <Submit variant="soft" size="sm" pendingText="…">
                 {program.isActive ? "Pause" : "Make active"}
               </Submit>
             </form>
@@ -63,9 +66,9 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
         }
       />
       <ProgramEditor key={program.days.flatMap((d) => [d.id, ...d.exercises.map((e) => e.id)]).join("-")} id={program.id} initial={initial} library={library} gyms={gyms} />
-      <form action={deleteProgram} className="mb-24 mt-2">
+      <form action={deleteProgram} className="mb-4 mt-2">
         <input type="hidden" name="id" value={program.id} />
-        <button className={btn({ variant: "ghost", size: "sm" })}>Delete this program (logged workouts are kept)</button>
+        <button className={btn({ variant: "ghost", size: "sm" })}>Delete program. Logged workouts are kept</button>
       </form>
     </>
   );

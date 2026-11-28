@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { saveManualMetrics } from "@/app/(app)/devices/actions";
-import { Field, btn, inputCls } from "@/components/ui";
+import { Button, Field, Input } from "@/components/ui";
 
 /**
  * Hand entry for the wearable metrics of one day.
@@ -25,6 +25,7 @@ export function ManualMetrics({ date, values }: { date: string; values: Record<s
     { key: "hrv", label: "HRV (ms)", step: "1", placeholder: "65" },
     { key: "steps", label: "Steps", step: "1", placeholder: "9000" },
   ] as const;
+  const dirty = fields.some((f) => form[f.key] !== initial[f.key]);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,7 +47,7 @@ export function ManualMetrics({ date, values }: { date: string; values: Record<s
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {fields.map((f) => (
           <Field key={f.key} label={f.label}>
-            <input
+            <Input
               type="number"
               inputMode="decimal"
               min="0"
@@ -54,17 +55,17 @@ export function ManualMetrics({ date, values }: { date: string; values: Record<s
               placeholder={f.placeholder}
               value={form[f.key]}
               onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
-              className={inputCls}
+              className="num text-[17px] font-semibold placeholder:font-normal"
             />
           </Field>
         ))}
       </div>
-      <div className="mt-3 flex items-center gap-3">
-        <button type="submit" disabled={pending} className={btn({ variant: "soft", size: "sm" })}>
-          {pending ? "Saving…" : "Save"}
-        </button>
-        <span className="text-xs text-faint" aria-live="polite">
-          {saved ? "Saved" : "What you type here takes priority over imported values."}
+      <div className="mt-4 flex items-center gap-3">
+        <Button type="submit" disabled={pending} variant={dirty ? "primary" : "soft"} className="min-w-[5.5rem]">
+          {pending ? "Saving…" : saved ? "Saved" : "Save"}
+        </Button>
+        <span className="text-[12px] leading-snug text-faint" aria-live="polite">
+          What you type takes priority over imported values.
         </span>
       </div>
     </form>

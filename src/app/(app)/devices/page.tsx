@@ -1,14 +1,15 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Dumbbell, FileUp, Moon, Watch } from "lucide-react";
 import { BarChart, LineChart } from "@/components/charts";
 import { ManualMetrics } from "@/components/wearables/ManualMetrics";
-import { Badge, Card, PageHeader, Ring, btn } from "@/components/ui";
+import { Badge, Figure, PageHeader, Ring } from "@/components/ui";
 import { db } from "@/lib/db";
 import { TZ, addDays, fmtDay, isDay, rangeDays, relativeDay, today } from "@/lib/dates";
 import { METRIC_INFO, fmtSleep, getDailyMetrics } from "@/lib/wearables/read";
 import { readiness } from "@/lib/wearables/readiness";
 import { listProviders } from "@/lib/wearables/registry";
 import { ImportFlow } from "./ImportFlow";
+import { ShortcutSetup } from "./ShortcutSetup";
 import { ConnectButton, SyncNowButton } from "./ProviderControls";
 
 export const metadata = { title: "Devices" };
@@ -26,7 +27,9 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
   const now = today();
   const date = isDay(sp.date) && sp.date <= now ? sp.date : now;
   const adapters = listProviders();
-  const [rows, metrics, workouts] = await Promise.all([
+  const [shortcut, lastShortcut, rows, metrics, workouts] = await Promise.all([
+    db.userSettings.findUnique({ where: { id: 1 }, select: { ingestTokenHash: true } }),
+    db.wearableRawImport.findFirst({ where: { fileName: "iPhone Shortcut" }, orderBy: { id: "desc" }, select: { createdAt: true } }),
     db.wearableProvider.findMany(),
     getDailyMetrics(addDays(date, -29), date),
     db.importedWorkout.findMany({ orderBy: { startAt: "desc" }, take: 6 }),
@@ -40,179 +43,223 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
   const dates = rangeDays(addDays(date, -29), date).filter((d) => metrics.has(d));
   const points = (metric: string, map: (v: number) => number = (v) => v) => dates.map((d) => ({ x: d, y: metrics.get(d)![metric] != null ? map(metrics.get(d)![metric]) : null }));
   const has = (metric: string) => dates.some((d) => metrics.get(d)![metric] != null);
-  const tiles: [string, string][] = [
+  const tiles: [label: string, value: string, unit?: string][] = [
     ["Sleep", day?.sleepMinutes != null ? fmtSleep(day.sleepMinutes) : "–"],
-    ["HRV", day?.hrv != null ? `${Math.round(day.hrv)} ms` : "–"],
-    ["Resting HR", day?.restingHr != null ? `${Math.round(day.restingHr)} bpm` : "–"],
-    ["SpO₂", day?.spo2 != null ? `${day.spo2.toFixed(1)}%` : "–"],
-    ["Skin temp", day?.skinTemp != null ? `${day.skinTemp.toFixed(1)} °C` : "–"],
+    ["HRV", day?.hrv != null ? String(Math.round(day.hrv)) : "–", day?.hrv != null ? "ms" : undefined],
+    ["Resting HR", day?.restingHr != null ? String(Math.round(day.restingHr)) : "–", day?.restingHr != null ? "bpm" : undefined],
+    ["SpO₂", day?.spo2 != null ? day.spo2.toFixed(1) : "–", day?.spo2 != null ? "%" : undefined],
+    ["Skin temp", day?.skinTemp != null ? day.skinTemp.toFixed(1) : "–", day?.skinTemp != null ? "°C" : undefined],
     ["Steps", day?.steps != null ? Math.round(day.steps).toLocaleString("en-AU") : "–"],
   ];
   const providerNames = Object.fromEntries(adapters.map((a) => [a.id, a.name]));
   const metricLabels = Object.fromEntries(Object.entries(METRIC_INFO).map(([k, v]) => [k, v.label]));
+  const label = "flex items-center gap-1.5 text-[13px] font-semibold";
+  const disclosure = "flex h-11 cursor-pointer list-none items-center gap-1.5 text-[13px] font-medium text-muted transition hover:text-fg [&::-webkit-details-marker]:hidden";
 
   return (
     <>
-      <PageHeader title="Devices" subtitle="Wearable data, recovery and imports." actions={<SyncNowButton />} />
+      <PageHeader title="Devices" subtitle="Recovery, imports and connections." actions={<SyncNowButton />} />
 
-      <div className="grid grid-cols-1 gap-4 [&>*]:min-w-0">
-        <Card
-          title="Recovery"
-          action={
-            <div className="flex items-center gap-1 text-sm">
-              <Link href={`/devices?date=${addDays(date, -1)}`} aria-label="Previous day" className={btn({ variant: "ghost", size: "sm" }, "!px-2")}>
-                <ChevronLeft size={18} />
+      <div className="grid grid-cols-1 gap-3 sm:gap-4 [&>*]:min-w-0">
+        {/* Recovery for one day */}
+        <section className="card p-5">
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <h2 className={label} style={{ color: "var(--color-sleep)" }}>
+              <Moon size={15} aria-hidden /> Recovery
+            </h2>
+            <div className="-mr-2 flex items-center">
+              <Link href={`/devices?date=${addDays(date, -1)}`} aria-label="Previous day" className="grid h-11 w-9 place-items-center rounded-full text-muted transition hover:bg-white/8 hover:text-fg">
+                <ChevronLeft size={19} />
               </Link>
-              <span className="min-w-24 text-center">{relativeDay(date)}</span>
+              <span className="min-w-[5.5rem] text-center text-[14px] font-medium">{relativeDay(date)}</span>
               {date < now ? (
-                <Link href={`/devices?date=${addDays(date, 1)}`} aria-label="Next day" className={btn({ variant: "ghost", size: "sm" }, "!px-2")}>
-                  <ChevronRight size={18} />
+                <Link href={`/devices?date=${addDays(date, 1)}`} aria-label="Next day" className="grid h-11 w-9 place-items-center rounded-full text-muted transition hover:bg-white/8 hover:text-fg">
+                  <ChevronRight size={19} />
                 </Link>
               ) : (
-                <span className="w-[34px]" />
+                <span className="w-9" />
               )}
             </div>
-          }
-        >
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-            <div className="flex items-center gap-4">
-              <Ring value={score?.score ?? 0} max={100} size={116}>
+          </div>
+
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:gap-10">
+            <div className="flex items-center gap-5">
+              <Ring value={score?.score ?? 0} max={100} size={124} stroke={12} from="#7d7aff" to="#b3b1ff">
                 <div>
-                  <div className="text-3xl font-semibold tabular-nums">{score ? score.score : "–"}</div>
-                  <div className="text-[11px] text-muted">readiness</div>
+                  <div className="num text-[34px] font-semibold leading-none">{score ? score.score : "–"}</div>
+                  <div className="mt-1.5 text-[12px] font-medium text-muted">Readiness</div>
                 </div>
               </Ring>
-              <div className="space-y-1 text-sm sm:hidden">
-                {score?.parts.map((p) => (
-                  <div key={p.key} className="text-muted">
-                    {p.label} <span className="tabular-nums text-fg">{p.score}</span>
-                  </div>
-                ))}
-              </div>
+              {score && (
+                <dl className="space-y-1.5 text-[13px] sm:hidden">
+                  {score.parts.map((p) => (
+                    <div key={p.key} className="flex items-baseline gap-2">
+                      <dd className="num w-7 text-right text-[15px] font-semibold">{p.score}</dd>
+                      <dt className="text-muted">{p.label}</dt>
+                    </div>
+                  ))}
+                </dl>
+              )}
             </div>
-            <div className="grid flex-1 grid-cols-3 gap-x-4 gap-y-3">
-              {tiles.map(([label, value]) => (
-                <div key={label}>
-                  <div className="text-xs text-muted">{label}</div>
-                  <div className="font-semibold tabular-nums">{value}</div>
+            <dl className="grid flex-1 grid-cols-3 gap-x-4 gap-y-5">
+              {tiles.map(([name, value, unit]) => (
+                <div key={name} className="min-w-0">
+                  <dd className="whitespace-nowrap">
+                    <Figure value={value} unit={unit} size="sm" />
+                  </dd>
+                  <dt className="mt-1.5 truncate text-[12px] text-faint">{name}</dt>
                 </div>
               ))}
-            </div>
+            </dl>
           </div>
-          <p className="mt-4 text-xs text-faint">
+          <p className="mt-5 text-[12px] leading-snug text-faint">
             {score
-              ? `Readiness is a plain average of ${score.parts.map((p) => `${p.label} (${p.score}, ${p.detail})`).join(", ")}. Sleep is scored against 8 hours; HRV and resting HR against your own previous 28 days, where your average scores 70.`
-              : "Readiness appears once there is sleep, HRV or resting HR data for this day. It is a plain average of sleep against 8 hours, and HRV and resting HR against your own previous 28 days."}
+              ? `Readiness is the average of ${score.parts.map((p) => `${p.label} ${p.score}`).join(", ")}. Sleep is scored against 8 hours, the rest against your own 28-day baseline.`
+              : "Readiness appears once this day has sleep, HRV or resting HR. It averages sleep against 8 hours with HRV and resting HR against your own 28-day baseline."}
           </p>
-          <div className="mt-5 border-t border-line pt-4">
-            <h3 className="mb-3 text-sm font-medium text-muted">Enter by hand for {fmtDay(date)}</h3>
-            <ManualMetrics key={date} date={date} values={day ?? {}} />
-          </div>
-        </Card>
+          <details className="group mt-3 border-t border-line">
+            <summary className={disclosure}>
+              Enter by hand for {fmtDay(date)}
+              <ChevronDown size={15} aria-hidden className="transition-transform group-open:rotate-180" />
+            </summary>
+            <div className="pb-1 pt-1">
+              <ManualMetrics key={date} date={date} values={day ?? {}} />
+            </div>
+          </details>
+        </section>
 
-        {dates.length > 1 && (
-          <div className="grid gap-4 lg:grid-cols-2">
+        {dates.length > 1 && (has("sleepMinutes") || has("hrv") || has("restingHr")) && (
+          <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
             {has("sleepMinutes") && (
-              <Card title="Sleep, last 30 days">
-                <BarChart unit=" h" color="#a5b4fc" height={160} data={dates.filter((d) => metrics.get(d)!.sleepMinutes != null).map((d) => ({ x: d, y: Math.round((metrics.get(d)!.sleepMinutes / 60) * 10) / 10 }))} />
-              </Card>
+              <section className="card p-5">
+                <h2 className={`${label} mb-3`} style={{ color: "var(--color-sleep)" }}>
+                  Sleep, last 30 days
+                </h2>
+                {[260, 170].map((h, i) => (
+                  <div key={h} className={i === 0 ? "sm:hidden" : "hidden sm:block"}>
+                    <BarChart unit=" h" color="#7d7aff" height={h} data={dates.filter((d) => metrics.get(d)!.sleepMinutes != null).map((d) => ({ x: d, y: Math.round((metrics.get(d)!.sleepMinutes / 60) * 10) / 10 }))} />
+                  </div>
+                ))}
+              </section>
             )}
             {(has("hrv") || has("restingHr")) && (
-              <Card title="HRV and resting HR, last 30 days">
-                <LineChart
-                  digits={0}
-                  height={160}
-                  series={[
-                    ...(has("hrv") ? [{ name: "HRV (ms)", color: "#a7f3d0", points: points("hrv") }] : []),
-                    ...(has("restingHr") ? [{ name: "Resting HR (bpm)", color: "#fda4af", points: points("restingHr") }] : []),
-                  ]}
-                />
-              </Card>
+              <section className="card p-5">
+                <h2 className={`${label} mb-3`} style={{ color: "var(--color-heart)" }}>
+                  HRV and resting HR, last 30 days
+                </h2>
+                {[260, 170].map((h, i) => (
+                  <div key={h} className={i === 0 ? "sm:hidden" : "hidden sm:block"}>
+                    <LineChart
+                      digits={0}
+                      height={h}
+                      series={[
+                        ...(has("hrv") ? [{ name: "HRV (ms)", color: "#ff6482", points: points("hrv") }] : []),
+                        ...(has("restingHr") ? [{ name: "Resting HR (bpm)", color: "rgb(235 235 245 / 0.5)", points: points("restingHr") }] : []),
+                      ]}
+                    />
+                  </div>
+                ))}
+              </section>
             )}
           </div>
         )}
 
-        <Card title="Import a file">
-          <ImportFlow today={now} providerNames={providerNames} metricLabels={metricLabels} />
-        </Card>
+        <ShortcutSetup
+          connected={Boolean(shortcut?.ingestTokenHash)}
+          lastSync={lastShortcut ? new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Sydney", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(lastShortcut.createdAt) : null}
+        />
 
-        <section aria-labelledby="connected-heading">
-          <h2 id="connected-heading" className="mb-3 mt-2 text-lg font-semibold">
-            Connected devices
+        {/* Import */}
+        <section className="card p-5">
+          <h2 className={`${label} mb-4 text-accent-soft`}>
+            <FileUp size={15} aria-hidden /> Import a file
           </h2>
-          <div className="grid gap-4 md:grid-cols-2">
-            {adapters.map((a) => {
+          <ImportFlow today={now} providerNames={providerNames} metricLabels={metricLabels} />
+        </section>
+
+        {/* Connections */}
+        <section aria-labelledby="connected-heading" className="card overflow-hidden">
+          <h2 id="connected-heading" className={`${label} px-5 pb-1 pt-5 text-muted`}>
+            <Watch size={15} aria-hidden /> Connected devices
+          </h2>
+          <ul>
+            {adapters.map((a, i) => {
               const row = rowById.get(a.id);
               const status = row?.status ?? "disconnected";
-              const s = STATUS[status] ?? STATUS.disconnected;
+              const s = a.api.state === "not_configured" && status !== "connected" ? { label: "Not set up", tone: "neutral" as const } : (STATUS[status] ?? STATUS.disconnected);
               const connectable = a.kind !== "manual" && a.api.state !== "waiting" && a.api.state !== "not_configured";
+              const reason = connectable
+                ? undefined
+                : a.api.state === "waiting"
+                  ? "Live connection is off until Luna opens API access. File import works now."
+                  : "Not set up. Only needed if you get Spike access.";
+              const route = a.kind === "manual" ? "Typed in by hand" : a.fileImport ? "File import" : "API";
               return (
-                <Card key={a.id}>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <h3 className="font-semibold">{a.api.state === "waiting" ? a.api.note : a.name}</h3>
-                      <p className="mt-0.5 text-sm text-muted">{a.description}</p>
+                <li key={a.id} className="px-5">
+                  <div className={i > 0 ? "border-t border-line" : undefined}>
+                    <div className="flex items-center gap-3 pt-3.5">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                          <h3 className="text-[15px] font-semibold">{a.api.state === "waiting" ? a.api.note : a.name}</h3>
+                          <Badge tone={s.tone}>{s.label}</Badge>
+                        </div>
+                      </div>
+                      {a.kind !== "manual" && <ConnectButton id={a.id} connected={status === "connected"} disabledReason={reason} />}
                     </div>
-                    <Badge tone={s.tone}>{s.label}</Badge>
+                    <details className="group">
+                      <summary className={disclosure}>
+                        <span className="min-w-0 truncate">
+                          {route}
+                          {a.kind !== "manual" && ` · ${row?.lastSyncAt ? `last sync ${fmtWhen(row.lastSyncAt)}` : "never synced"}`}
+                        </span>
+                        <ChevronDown size={15} aria-hidden className="shrink-0 transition-transform group-open:rotate-180" />
+                      </summary>
+                      <div className="pb-4 text-[13px] leading-snug text-muted">
+                        <p>{a.description}</p>
+                        {a.kind !== "manual" && a.api.state !== "live" && a.api.state !== "waiting" && <p className="mt-1.5">{a.api.note}.</p>}
+                        {reason && a.kind !== "manual" && <p className="mt-1.5">{reason}</p>}
+                        {row?.lastSyncStatus && <p className="mt-1.5">Last result: {row.lastSyncStatus}</p>}
+                        <div className="mt-3 flex flex-wrap gap-1.5">
+                          {a.listMetrics().map((m) => (
+                            <Badge key={m}>{METRIC_INFO[m]?.label ?? m}</Badge>
+                          ))}
+                        </div>
+                      </div>
+                    </details>
                   </div>
-                  <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-                    <dt className="text-muted">Last sync</dt>
-                    <dd>{row?.lastSyncAt ? fmtWhen(row.lastSyncAt) : "Never"}</dd>
-                    <dt className="text-muted">Status</dt>
-                    <dd>{row?.lastSyncStatus || "Nothing yet"}</dd>
-                    <dt className="text-muted">Route</dt>
-                    <dd>
-                      {a.kind === "manual" ? "Typed in by hand" : a.fileImport ? "File import" : "API"}
-                      {a.kind !== "manual" && a.api.state !== "live" && <span className="text-faint"> · {a.api.note}</span>}
-                    </dd>
-                  </dl>
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {a.listMetrics().map((m) => (
-                      <Badge key={m}>{METRIC_INFO[m]?.label ?? m}</Badge>
-                    ))}
-                  </div>
-                  {a.kind !== "manual" && (
-                    <div className="mt-4">
-                      <ConnectButton
-                        id={a.id}
-                        connected={status === "connected"}
-                        disabledReason={
-                          connectable
-                            ? undefined
-                            : a.api.state === "waiting"
-                              ? "Live connection is off until Luna opens API access. File import above works now."
-                              : "Not set up. Only needed if you get Spike access."
-                        }
-                      />
-                    </div>
-                  )}
-                </Card>
+                </li>
               );
             })}
-          </div>
-          <p className="mt-3 text-xs text-faint">API keys and tokens only ever live in server-side environment variables. Nothing secret is sent to the browser.</p>
+          </ul>
         </section>
 
         {workouts.length > 0 && (
-          <Card title="Recently imported workouts">
-            <ul className="divide-y divide-line text-sm">
-              {workouts.map((w) => (
-                <li key={w.id} className="flex items-center justify-between gap-3 py-2">
-                  <div className="min-w-0">
-                    <div className="truncate font-medium">{w.type}</div>
-                    <div className="text-xs text-faint">
-                      {fmtDay(w.date)} · from {providerNames[w.provider] ?? w.provider}
+          <section className="card overflow-hidden">
+            <h2 className={`${label} px-5 pb-2 pt-5`} style={{ color: "var(--color-carbs)" }}>
+              <Dumbbell size={15} aria-hidden /> Recently imported workouts
+            </h2>
+            <ul>
+              {workouts.map((w, i) => (
+                <li key={w.id} className="px-5">
+                  <div className={`flex min-h-[52px] items-center justify-between gap-3 py-2.5 ${i > 0 ? "border-t border-line" : ""}`}>
+                    <div className="min-w-0">
+                      <div className="truncate text-[15px]">{w.type}</div>
+                      <div className="truncate text-[12px] text-faint">
+                        {fmtDay(w.date)} · from {providerNames[w.provider] ?? w.provider}
+                      </div>
                     </div>
-                  </div>
-                  <div className="whitespace-nowrap text-right tabular-nums text-muted">
-                    {Math.round(w.durationMinutes)} min{w.calories != null && ` · ${Math.round(w.calories)} kcal`}
-                    {w.avgHr != null && ` · ${Math.round(w.avgHr)} bpm`}
+                    <div className="num whitespace-nowrap text-right text-[13px] text-muted">
+                      {Math.round(w.durationMinutes)} min{w.calories != null && ` · ${Math.round(w.calories)} kcal`}
+                      {w.avgHr != null && <span className="hidden sm:inline"> · {Math.round(w.avgHr)} bpm</span>}
+                    </div>
                   </div>
                 </li>
               ))}
             </ul>
-          </Card>
+          </section>
         )}
+
+        <p className="px-1 text-[12px] text-faint">API keys and tokens only ever live in server-side environment variables. Nothing secret is sent to the browser.</p>
       </div>
     </>
   );

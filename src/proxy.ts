@@ -5,8 +5,8 @@ import { AUTH_COOKIE, authToken, safeEqual } from "@/lib/auth";
 // Password gate: runs before every page, server action and API route.
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  // The cron endpoint authenticates itself with CRON_SECRET.
-  if (pathname === "/login" || pathname.startsWith("/api/cron/")) return NextResponse.next();
+  // These authenticate themselves: cron with CRON_SECRET, ingest with my Shortcut token.
+  if (pathname === "/login" || pathname.startsWith("/api/cron/") || pathname.startsWith("/api/ingest/")) return NextResponse.next();
 
   const password = process.env.APP_PASSWORD;
   const cookie = request.cookies.get(AUTH_COOKIE)?.value;

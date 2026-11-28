@@ -1,22 +1,52 @@
 @import "tailwindcss";
 
-@theme inline {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+/*
+  Design system
+  -------------
+  Base      near-black, neutral. Depth comes from stepped surfaces, not borders.
+  Surfaces  solid for content. Glass is reserved for the navigation layer
+            (sidebar, tab bar, sheets), following Apple's material guidance.
+  Colour    one accent (orange) for actions and the calorie ring; three fixed
+            data colours for protein / carbs / fat. No alarm colours.
+  Type      system UI font (San Francisco on Apple devices), rounded tabular
+            numerals for every figure.
+*/
 
-  --color-ink: #060b1c;
-  --color-ink-2: #0b1330;
-  --color-accent: #f5a524;
-  --color-accent-soft: #fbbf4d;
-  --color-fg: #eef2ff;
-  --color-muted: #a3aed0;
-  --color-faint: #6f7ba3;
-  --color-line: rgb(255 255 255 / 0.1);
-  --color-glass: rgb(255 255 255 / 0.055);
-  --color-glass-2: rgb(255 255 255 / 0.09);
-  --color-protein: #7dd3fc;
-  --color-carbs: #a7f3d0;
-  --color-fat: #f9a8d4;
+@theme inline {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-geist-sans), "Helvetica Neue", system-ui, sans-serif;
+  --font-rounded: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, var(--font-geist-sans), system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", var(--font-geist-mono), monospace;
+
+  /* Surfaces */
+  --color-ink: #07080a; /* page */
+  --color-ink-2: #101114; /* sheets */
+  --color-surface: #111216; /* cards */
+  --color-raised: #1a1b20; /* inputs, wells, controls */
+  --color-hover: #23252b;
+  --color-line: rgb(255 255 255 / 0.07);
+
+  /* Text tiers */
+  --color-fg: #f5f5f7;
+  --color-muted: rgb(235 235 245 / 0.64);
+  --color-faint: rgb(235 235 245 / 0.44);
+
+  /* Accent */
+  --color-accent: #ff9f0a;
+  --color-accent-soft: #ffb340;
+
+  /* Data colours */
+  --color-protein: #64d2ff;
+  --color-carbs: #30d158;
+  --color-fat: #bf5af2;
+  --color-sleep: #7d7aff;
+  --color-heart: #ff6482;
+
+  /* Legacy aliases still used around the app */
+  --color-glass: rgb(255 255 255 / 0.05);
+  --color-glass-2: rgb(255 255 255 / 0.08);
+
+  --radius-card: 1.375rem;
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 :root {
@@ -24,52 +54,81 @@
 }
 
 html {
-  background: #060b1c;
+  background: var(--color-ink);
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   color: var(--color-fg);
-  background:
-    radial-gradient(60rem 40rem at 8% -10%, rgb(56 97 251 / 0.28), transparent 60%),
-    radial-gradient(50rem 36rem at 100% 0%, rgb(20 184 166 / 0.16), transparent 60%),
-    radial-gradient(46rem 40rem at 60% 110%, rgb(139 92 246 / 0.2), transparent 60%),
-    radial-gradient(30rem 24rem at 0% 100%, rgb(245 165 36 / 0.08), transparent 60%),
-    #060b1c;
-  background-attachment: fixed;
+  background: var(--color-ink);
   min-height: 100dvh;
+  font-size: 15px;
+  line-height: 1.45;
+  letter-spacing: -0.006em;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  -webkit-tap-highlight-color: transparent;
 }
 
-/* Frosted glass surfaces */
+/* A single, very quiet ambient light so the glass has something to refract. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(52rem 30rem at 12% -12%, rgb(255 159 10 / 0.075), transparent 62%),
+    radial-gradient(46rem 30rem at 105% -5%, rgb(100 210 255 / 0.05), transparent 60%);
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.02em;
+}
+
+/* Figures: rounded, tabular, slightly tight. Use on every number that matters. */
+.num,
+.tabular-nums {
+  font-family: var(--font-rounded);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em;
+}
+
+/* Navigation-layer material */
 .glass {
-  background: linear-gradient(160deg, rgb(255 255 255 / 0.085), rgb(255 255 255 / 0.035));
-  border: 1px solid rgb(255 255 255 / 0.12);
-  -webkit-backdrop-filter: blur(22px) saturate(140%);
-  backdrop-filter: blur(22px) saturate(140%);
+  background: rgb(22 23 27 / 0.72);
+  border: 1px solid rgb(255 255 255 / 0.09);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
   box-shadow:
-    0 20px 50px -20px rgb(0 0 0 / 0.6),
-    inset 0 1px 0 rgb(255 255 255 / 0.08);
+    0 24px 60px -24px rgb(0 0 0 / 0.75),
+    inset 0 1px 0 rgb(255 255 255 / 0.06);
 }
 
+/* Content surface */
 .card {
-  background: rgb(255 255 255 / 0.045);
-  border: 1px solid rgb(255 255 255 / 0.09);
-  border-radius: 1.25rem;
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
 }
 
 .nav-active {
-  background: linear-gradient(90deg, rgb(245 165 36 / 0.24), rgb(245 165 36 / 0.1));
+  background: rgb(255 159 10 / 0.14);
+  color: var(--color-accent-soft);
   box-shadow:
-    0 0 22px -4px rgb(245 165 36 / 0.55),
-    inset 0 0 0 1px rgb(245 165 36 / 0.4);
-  color: #ffe2a8;
+    inset 0 0 0 1px rgb(255 159 10 / 0.22),
+    0 0 24px -6px rgb(255 159 10 / 0.5);
 }
 
 @layer base {
   :focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
+  }
+  ::selection {
+    background: rgb(255 159 10 / 0.3);
   }
 }
 
@@ -89,14 +148,48 @@ input[type="number"] {
   appearance: textfield;
 }
 
+input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+  opacity: 0.5;
+}
+
+.select-chevron {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%239a9aa3' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.9rem center;
+  background-size: 12px 8px;
+}
+
 select option {
-  background: #0b1330;
-  color: #eef2ff;
+  background: var(--color-raised);
+  color: var(--color-fg);
+}
+
+input[type="checkbox"] {
+  accent-color: var(--color-accent);
 }
 
 .scroll-thin {
   scrollbar-width: thin;
-  scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+  scrollbar-color: rgb(255 255 255 / 0.16) transparent;
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.animate-sheet {
+  animation: sheet-up 0.34s var(--ease-out-quint);
+}
+.animate-fade {
+  animation: fade-in 0.2s ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {

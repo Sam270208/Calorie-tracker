@@ -1,0 +1,131 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { Check, Copy, Smartphone } from "lucide-react";
+import { Badge, Button } from "@/components/ui";
+import { createIngestToken, revokeIngestToken } from "./actions";
+
+function CopyRow({ label, value }: { label: string; value: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div>
+      <div className="mb-1 text-[12px] font-medium text-faint">{label}</div>
+      <div className="flex items-center gap-2 rounded-xl bg-raised py-1.5 pl-3.5 pr-1.5">
+        <code className="min-w-0 flex-1 truncate font-mono text-[13px]">{value}</code>
+        <button
+          type="button"
+          onClick={async () => {
+            await navigator.clipboard.writeText(value);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1500);
+          }}
+          className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-white/8 px-3 text-[13px] font-medium hover:bg-white/12"
+        >
+          {copied ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />} {copied ? "Copied" : "Copy"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Daily automatic sync from Apple Health through an iPhone Shortcut. This is
+ * the route for Luna Ring data until Luna opens its API: the ring writes to
+ * Apple Health, and the Shortcut posts the day's numbers here.
+ */
+export function ShortcutSetup({ connected, lastSync }: { connected: boolean; lastSync: string | null }) {
+  const [token, setToken] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const url = typeof window !== "undefined" ? `${window.location.origin}/api/ingest/health` : "/api/ingest/health";
+
+  return (
+    <section className="card p-5">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 className="flex items-center gap-1.5 text-[13px] font-semibold text-carbs">
+          <Smartphone size={15} aria-hidden /> Automatic sync from Apple Health
+        </h2>
+        <Badge tone={connected ? "accent" : "neutral"}>{connected ? "Token active" : "Not set up"}</Badge>
+      </div>
+      <p className="text-[15px] text-muted">
+        An iPhone Shortcut can send your sleep, HRV, resting heart rate, steps and weight here every morning. Your Luna Ring and Hume Band both write to Apple Health, so this
+        covers them without waiting for an API.
+      </p>
+      {lastSync && <p className="mt-2 text-[13px] text-faint">Last received: {lastSync}</p>}
+
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Button variant={connected ? "soft" : "primary"} disabled={pending} onClick={() => start(async () => setToken(await createIngestToken()))}>
+          {pending ? "Working…" : connected ? "Create a new token" : "Create my token"}
+        </Button>
+        {connected && (
+          <Button
+            variant="ghost"
+            disabled={pending}
+            onClick={() => {
+              if (confirm("Turn off the Shortcut token? The Shortcut will stop syncing until you create a new one."))
+                start(async () => {
+                  await revokeIngestToken();
+                  setToken(null);
+                });
+            }}
+          >
+            Turn off
+          </Button>
+        )}
+      </div>
+
+      {token && (
+        <div className="mt-4 space-y-3 rounded-2xl bg-accent/10 p-4">
+          <p className="text-[14px] font-medium text-accent-soft">Copy this token now. It is shown only once.</p>
+          <CopyRow label="Token" value={token} />
+          <CopyRow label="URL" value={url} />
+        </div>
+      )}
+
+      <details className="mt-4 border-t border-line pt-3">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center text-[15px] font-medium">How to build the Shortcut (about 10 minutes, once)</summary>
+        <ol className="mt-2 list-decimal space-y-2.5 pl-5 text-[14px] leading-relaxed text-muted">
+          <li>
+            Open the <b className="text-fg">Shortcuts</b> app, tap <b className="text-fg">+</b>, and name it “Sync to Ember”.
+          </li>
+          <li>
+            Add <b className="text-fg">Find Health Samples</b>. Set Type to <b className="text-fg">Steps</b> and add the filter “Start Date is today”. Then add{" "}
+            <b className="text-fg">Calculate Statistics</b> set to <b className="text-fg">Sum</b>. Long-press the result and rename it “Steps”.
+          </li>
+          <li>
+            Repeat step 2 for each of these, using <b className="text-fg">Average</b> instead of Sum: <b className="text-fg">Heart Rate Variability</b>,{" "}
+            <b className="text-fg">Resting Heart Rate</b>, <b className="text-fg">Blood Oxygen</b>. For <b className="text-fg">Weight</b> use “Latest” (sort by Start Date, limit 1)
+            and skip the statistics step.
+          </li>
+          <li>
+            For sleep: <b className="text-fg">Find Health Samples</b> with Type <b className="text-fg">Sleep</b>, filter “Start Date is in the last 1 day” and “Value is Asleep”, then{" "}
+            <b className="text-fg">Calculate Statistics</b> with <b className="text-fg">Sum</b> on <b className="text-fg">Duration</b>.
+          </li>
+          <li>
+            Add <b className="text-fg">Get Contents of URL</b>. Paste the URL above. Set Method to <b className="text-fg">POST</b>. Under Headers add{" "}
+            <code className="rounded bg-raised px-1.5 py-0.5 text-[12px] text-fg">Authorization</code> with the value{" "}
+            <code className="rounded bg-raised px-1.5 py-0.5 text-[12px] text-fg">Bearer YOUR_TOKEN</code>.
+          </li>
+          <li>
+            Set Request Body to <b className="text-fg">JSON</b> and add these text fields, picking the matching result from the steps above as each value:{" "}
+            {["steps", "hrv", "resting_hr", "spo2", "weight_kg", "sleep"].map((k) => (
+              <code key={k} className="mr-1 rounded bg-raised px-1.5 py-0.5 text-[12px] text-fg">
+                {k}
+              </code>
+            ))}
+            . Add one more text field <code className="rounded bg-raised px-1.5 py-0.5 text-[12px] text-fg">source</code> with the value{" "}
+            <code className="rounded bg-raised px-1.5 py-0.5 text-[12px] text-fg">luna</code>.
+          </li>
+          <li>Run it once. You should see a reply starting with “ok: true”, and the numbers appear on this page.</li>
+          <li>
+            To make it automatic: Shortcuts, <b className="text-fg">Automation</b> tab, <b className="text-fg">+</b>, <b className="text-fg">Time of Day</b>, pick a time after you
+            wake up, choose <b className="text-fg">Run Immediately</b>, and select “Sync to Ember”.
+          </li>
+        </ol>
+        <p className="mt-3 text-[13px] text-faint">
+          The endpoint is forgiving about format: it accepts numbers with units, several samples on separate lines, sleep as hours, minutes or 7:24, and blood oxygen as 0.97 or
+          97. Any field you leave out is simply skipped.
+        </p>
+      </details>
+    </section>
+  );
+}

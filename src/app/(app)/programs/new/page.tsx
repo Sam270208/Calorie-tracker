@@ -10,7 +10,16 @@ export default async function NewProgramPage() {
   const gyms = await db.gymProfile.findMany({ orderBy: { id: "asc" }, select: { id: true, name: true, isDefault: true } });
   return (
     <>
-      <PageHeader title="Smart Generation" subtitle="Answer five quick questions. You can edit everything afterwards." actions={<LinkButton href="/programs">Cancel</LinkButton>} />
+      <PageHeader
+        eyebrow="New program"
+        title="Smart Generation"
+        subtitle="Five quick questions. Everything stays editable afterwards."
+        actions={
+          <LinkButton href="/programs" size="sm">
+            Cancel
+          </LinkButton>
+        }
+      />
       <GeneratorForm gyms={gyms} muscles={MUSCLES} defaultDeload={settings.deloadEveryWeeks} />
     </>
   );
