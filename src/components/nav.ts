@@ -1,4 +1,4 @@
-import { Activity, BookOpen, ClipboardList, Dumbbell, LayoutDashboard, Settings, Target, UtensilsCrossed, Watch, type LucideIcon } from "lucide-react";
+import { Activity, ClipboardList, Dumbbell, LayoutDashboard, Settings, Sparkles, Target, UtensilsCrossed, Watch, type LucideIcon } from "lucide-react";
 
 export type NavItem = { href: string; label: string; icon: LucideIcon; keywords: string };
 
@@ -9,7 +9,7 @@ export const NAV: NavItem[] = [
   { href: "/progress", label: "Progress", icon: Activity, keywords: "analytics charts weight prs photos measurements" },
   { href: "/workouts", label: "Workouts", icon: Dumbbell, keywords: "training sessions gym history log" },
   { href: "/programs", label: "Programs", icon: ClipboardList, keywords: "plan split routine generate" },
-  { href: "/exercises", label: "Exercises", icon: BookOpen, keywords: "library lifts movements" },
+  { href: "/coach", label: "Coach", icon: Sparkles, keywords: "claude ai plan planner review replan missed week" },
   { href: "/devices", label: "Devices", icon: Watch, keywords: "wearables hume luna import sync sleep hrv" },
   { href: "/settings", label: "Settings", icon: Settings, keywords: "profile export import gym plates" },
 ];

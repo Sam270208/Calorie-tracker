@@ -24,6 +24,9 @@ export default async function ProgramsPage() {
             <LinkButton href="/programs/gyms" size="sm">
               Gym profiles
             </LinkButton>
+            <LinkButton href="/programs/import" size="sm">
+              From my current plan
+            </LinkButton>
             <LinkButton href="/programs/new" variant="primary" size="sm">
               <Sparkles size={15} aria-hidden /> Smart Generation
             </LinkButton>
@@ -33,7 +36,7 @@ export default async function ProgramsPage() {
 
       {programs.length === 0 && (
         <EmptyState title="No programs yet" action={<LinkButton href="/programs/new" variant="primary">Generate my first program</LinkButton>}>
-          Answer a few questions and get a full plan, or start from a blank program below.
+          Answer a few questions and get a full plan, import the routine you already follow from screenshots, or start from a blank program below.
         </EmptyState>
       )}
 

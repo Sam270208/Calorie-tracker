@@ -1,4 +1,5 @@
 import { Trophy } from "lucide-react";
+import { MuscleMapCard } from "@/components/workouts/MuscleMapCard";
 import { cx } from "@/components/ui";
 import { CatLabel } from "@/components/workouts/bits";
 import { db } from "@/lib/db";
@@ -70,6 +71,7 @@ export async function TrainingInsights({ weeks = 12 }: { weeks?: number }) {
 
   return (
     <div className="space-y-3 sm:space-y-4">
+      <MuscleMapCard days={28} />
       <TrainingCharts volume={volume} muscles={MUSCLES} strength={strength} />
       <section className="card overflow-hidden">
         <div className="px-5 pb-3 pt-5">

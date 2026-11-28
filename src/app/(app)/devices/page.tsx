@@ -9,6 +9,7 @@ import { METRIC_INFO, fmtSleep, getDailyMetrics } from "@/lib/wearables/read";
 import { readiness } from "@/lib/wearables/readiness";
 import { listProviders } from "@/lib/wearables/registry";
 import { ImportFlow } from "./ImportFlow";
+import { ShortcutSetup } from "./ShortcutSetup";
 import { ConnectButton, SyncNowButton } from "./ProviderControls";
 
 export const metadata = { title: "Devices" };
@@ -26,7 +27,9 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
   const now = today();
   const date = isDay(sp.date) && sp.date <= now ? sp.date : now;
   const adapters = listProviders();
-  const [rows, metrics, workouts] = await Promise.all([
+  const [shortcut, lastShortcut, rows, metrics, workouts] = await Promise.all([
+    db.userSettings.findUnique({ where: { id: 1 }, select: { ingestTokenHash: true } }),
+    db.wearableRawImport.findFirst({ where: { fileName: "iPhone Shortcut" }, orderBy: { id: "desc" }, select: { createdAt: true } }),
     db.wearableProvider.findMany(),
     getDailyMetrics(addDays(date, -29), date),
     db.importedWorkout.findMany({ orderBy: { startAt: "desc" }, take: 6 }),
@@ -160,6 +163,11 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
             )}
           </div>
         )}
+
+        <ShortcutSetup
+          connected={Boolean(shortcut?.ingestTokenHash)}
+          lastSync={lastShortcut ? new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Sydney", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(lastShortcut.createdAt) : null}
+        />
 
         {/* Import */}
         <section className="card p-5">

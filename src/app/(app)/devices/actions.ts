@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { authToken } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { isDay } from "@/lib/dates";
 import { getProvider, syncAll } from "@/lib/wearables/registry";
@@ -92,4 +93,20 @@ export async function syncNow(): Promise<string> {
   const { summary } = await syncAll();
   revalidatePath("/", "layout");
   return summary;
+}
+
+// ── iPhone Shortcut token ──
+
+/** Create (or replace) the token my Shortcut sends. Shown once; only its hash is stored. */
+export async function createIngestToken(): Promise<string> {
+  const bytes = crypto.getRandomValues(new Uint8Array(24));
+  const token = "ember_" + Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  await db.userSettings.update({ where: { id: 1 }, data: { ingestTokenHash: await authToken(`ingest:${token}`) } });
+  revalidatePath("/devices");
+  return token;
+}
+
+export async function revokeIngestToken() {
+  await db.userSettings.update({ where: { id: 1 }, data: { ingestTokenHash: null } });
+  revalidatePath("/devices");
 }

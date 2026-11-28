@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Activity, CalendarCheck, ChevronRight, Dumbbell, Flame, Footprints, Moon, Scale, Target } from "lucide-react";
+import { Activity, CalendarCheck, ChevronRight, Dumbbell, Flame, Footprints, Moon, Scale, Sparkles, Target } from "lucide-react";
 import { LineChart } from "@/components/charts";
 import { Customise } from "@/components/dashboard/Customise";
 import { TodayCard } from "@/components/dashboard/TodayCard";
@@ -9,6 +9,7 @@ import { hasAI } from "@/lib/ai/client";
 import { db } from "@/lib/db";
 import { addDays, fmtDay, rangeDays, weekStart } from "@/lib/dates";
 import { getNutritionState } from "@/lib/nutrition-data";
+import { syncPlan } from "@/lib/planner-data";
 import { activityAdjustment } from "@/lib/wearables/activity";
 import { fmtSleep, getDailyMetrics } from "@/lib/wearables/read";
 
@@ -43,7 +44,9 @@ export default async function Dashboard() {
   const s = await getNutritionState();
   const { day, settings } = s;
   const monday = weekStart(day);
-  const [metrics, program, sessions] = await Promise.all([
+  const [plan, report, metrics, program, sessions] = await Promise.all([
+    syncPlan(),
+    db.coachReport.findFirst({ where: { status: { not: "dismissed" } }, orderBy: { id: "desc" }, select: { headline: true, status: true } }),
     getDailyMetrics(addDays(day, -28), day),
     db.program.findFirst({ where: { isActive: true }, include: { days: { orderBy: { dayIndex: "asc" } } } }),
     db.workoutSession.findMany({ orderBy: [{ date: "desc" }, { id: "desc" }], take: 10 }),
@@ -241,6 +244,25 @@ export default async function Dashboard() {
                 {open ? "Resume" : todays ? "Review" : nextDay ? "Start" : "Set up"}
               </LinkButton>
             </div>
+          </Tile>
+        )}
+
+        {show("coach") && (
+          <Tile label="Coach" icon={<Sparkles size={15} aria-hidden />} color={NUTRITION} href="/coach" className="col-span-2 lg:col-span-12">
+            <p className="text-[17px] font-semibold leading-snug tracking-[-0.01em]">
+              {plan.missed.length > 0
+                ? `${plan.missed.length} planned ${plan.missed.length === 1 ? "session was" : "sessions were"} not done this week. Replan the rest of the week.`
+                : report
+                  ? report.headline
+                  : plan.program
+                    ? "Your week is on track."
+                    : "Set up a program and your week gets planned for you."}
+            </p>
+            <Sub>
+              {plan.program
+                ? `${plan.items.filter((i) => i.status === "done").length} of ${plan.items.filter((i) => i.status !== "skipped").length} sessions done this week`
+                : "The coach reviews your training, food, weight and sleep"}
+            </Sub>
           </Tile>
         )}
       </div>

@@ -3,6 +3,7 @@ import { Check, ChevronLeft, ChevronRight, Dumbbell, Play, Plus, Watch } from "l
 import { Submit } from "@/components/client";
 import { Badge, Field, Input, LinkButton, PageHeader, SectionTitle, Select, cx } from "@/components/ui";
 import { CatLabel } from "@/components/workouts/bits";
+import { MuscleMapCard } from "@/components/workouts/MuscleMapCard";
 import { db } from "@/lib/db";
 import { addDays, fmtDay, today, weekday } from "@/lib/dates";
 import { sessionPlan } from "@/lib/training";
@@ -63,9 +64,14 @@ export default async function WorkoutsPage({ searchParams }: { searchParams: Pro
         eyebrow={fmtDay(day, { weekday: "long", day: "numeric", month: "long" })}
         title="Workouts"
         actions={
-          <LinkButton href="/programs" size="sm">
-            Programs
-          </LinkButton>
+          <>
+            <LinkButton href="/coach" size="sm">
+              Planner
+            </LinkButton>
+            <LinkButton href="/programs" size="sm">
+              Programs
+            </LinkButton>
+          </>
         }
       />
 
@@ -136,6 +142,10 @@ export default async function WorkoutsPage({ searchParams }: { searchParams: Pro
             </Submit>
           </form>
         </section>
+      </div>
+
+      <div className="mt-3 sm:mt-4">
+        <MuscleMapCard />
       </div>
 
       <SectionTitle

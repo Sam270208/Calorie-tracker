@@ -7,4 +7,5 @@ export const DASH_CARDS = [
   { id: "habits", label: "Habits" },
   { id: "recovery", label: "Sleep and recovery" },
   { id: "training", label: "Training" },
+  { id: "coach", label: "Coach" },
 ] as const;

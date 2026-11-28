@@ -8,7 +8,11 @@ import type { z } from "zod";
 export const AI_MODEL = process.env.CLAUDE_MODEL || "claude-opus-5-5";
 
 /** True once ANTHROPIC_API_KEY is set on the server. Every AI feature checks this first. */
-export const hasAI = () => Boolean(process.env.ANTHROPIC_API_KEY);
+export const hasAI = () => Boolean(process.env.ANTHROPIC_API_KEY) || mockMode();
+
+// Local development only: AI_MOCK=1 returns canned answers so the screens can be
+// built and tested without a key or any spend. Ignored in production.
+const mockMode = () => process.env.NODE_ENV !== "production" && process.env.AI_MOCK === "1";
 
 let client: Anthropic | null = null;
 const anthropic = () => (client ??= new Anthropic({ maxRetries: 2, timeout: 120_000 }));
@@ -32,7 +36,14 @@ export async function askStructured<S extends z.ZodType>(args: {
   schema: S;
   effort?: "low" | "medium" | "high";
   maxTokens?: number;
+  /** Which canned answer to use in mock mode. */
+  mock?: "meal" | "coach" | "program";
 }): Promise<z.infer<S>> {
+  if (mockMode() && args.mock) {
+    const { mockAnswer } = await import("./mock");
+    await new Promise((r) => setTimeout(r, 900));
+    return args.schema.parse(await mockAnswer(args.mock)) as z.infer<S>;
+  }
   if (!hasAI()) throw new AIError("Claude is not connected yet. Add ANTHROPIC_API_KEY to the Vercel project to turn this on.");
   const { system, prompt, images = [], schema, effort = "medium", maxTokens = 16000 } = args;
 

@@ -18,4 +18,12 @@ npm run dev
 3. Add the `APP_PASSWORD` environment variable.
 4. Deploy. `npm run build` applies migrations, then builds.
 
+## Claude features (optional)
+
+Set `ANTHROPIC_API_KEY` to turn on photo food logging, the coach and "start from my current plan". Without it the rest of the app works as normal. `CLAUDE_MODEL` overrides the model. For local development without a key, `AI_MOCK=1 npm run dev` returns canned answers.
+
+## Apple Health via an iPhone Shortcut
+
+Devices → "Automatic sync from Apple Health" creates a token and shows the steps. The Shortcut posts JSON to `/api/ingest/health` with `Authorization: Bearer <token>`.
+
 All dates are Australia/Sydney calendar days.

@@ -3,6 +3,7 @@ import { logout } from "@/app/login/actions";
 import { Submit } from "@/components/client";
 import { ImportData } from "@/components/settings/ImportData";
 import { Card, Field, Input, PageHeader, Select, btn } from "@/components/ui";
+import { hasAI } from "@/lib/ai/client";
 import { WEEKDAYS } from "@/lib/dates";
 import { getSettings } from "@/lib/seed";
 import { saveProfile, saveTraining } from "./actions";
@@ -11,6 +12,7 @@ export const metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
   const s = await getSettings();
+  const ai = hasAI();
   const plates = Array.isArray(s.plates) ? (s.plates as number[]).join(", ") : "";
   return (
     <>
@@ -138,6 +140,18 @@ export default async function SettingsPage() {
               <ImportData />
               <p className="mt-2 text-xs text-faint">Importing replaces all current data with the backup. Download a fresh backup first if you are unsure.</p>
             </div>
+          </Card>
+
+          <Card title="Claude">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-[15px]">{ai ? "Connected" : "Not connected"}</p>
+              <span className={`h-2.5 w-2.5 rounded-full ${ai ? "bg-carbs" : "bg-white/25"}`} aria-hidden />
+            </div>
+            <p className="mt-2 text-[13px] leading-relaxed text-muted">
+              {ai
+                ? "Photo food logging, the coach and plan import are on. Usage is billed to your Anthropic account."
+                : "Add ANTHROPIC_API_KEY in Vercel (Settings, Environment Variables) and redeploy to turn on photo food logging, the coach and plan import."}
+            </p>
           </Card>
 
           <Card title="This device">

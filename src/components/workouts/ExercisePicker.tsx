@@ -1,8 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { Plus, Search } from "lucide-react";
+import { createExercise } from "@/app/(app)/workouts/exercise-actions";
 import { Sheet } from "@/components/client";
+import { Button, Select } from "@/components/ui";
+import { EQUIPMENT, MUSCLES } from "@/lib/seed-lists";
 
 export type LibraryExercise = { id: number; name: string; muscleGroup: string; equipment: string; pattern: string };
 
@@ -28,6 +31,11 @@ export function ExercisePicker({
 }) {
   const [q, setQ] = useState("");
   const [showAll, setShowAll] = useState(false);
+  const [muscle, setMuscle] = useState("chest");
+  const [equipment, setEquipment] = useState("barbell");
+  const [pending, start] = useTransition();
+  const name = q.trim();
+  const exact = library.some((e) => e.name.toLowerCase() === name.toLowerCase());
   const list = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return library
@@ -73,8 +81,43 @@ export function ExercisePicker({
             </button>
           </li>
         ))}
-        {list.length === 0 && <li className="px-3 py-8 text-center text-[14px] text-faint">Nothing matches. Add it under Exercises first.</li>}
       </ul>
+      {name.length > 1 && !exact && (
+        <div className="mt-3 rounded-2xl bg-raised p-3.5">
+          <p className="mb-2.5 text-[13px] font-medium text-muted">Not in your list? Add “{name}”</p>
+          <div className="grid grid-cols-2 gap-2">
+            <Select value={muscle} onChange={(e) => setMuscle(e.target.value)} aria-label="Main muscle" className="!bg-white/7">
+              {MUSCLES.map((m) => (
+                <option key={m} value={m}>
+                  {cap(m)}
+                </option>
+              ))}
+            </Select>
+            <Select value={equipment} onChange={(e) => setEquipment(e.target.value)} aria-label="Equipment" className="!bg-white/7">
+              {EQUIPMENT.map((m) => (
+                <option key={m} value={m}>
+                  {cap(m)}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <Button
+            variant="primary"
+            className="mt-2.5 w-full"
+            disabled={pending}
+            onClick={() =>
+              start(async () => {
+                const created = await createExercise({ name, muscleGroup: muscle, equipment });
+                onPick(created);
+                onClose();
+                setQ("");
+              })
+            }
+          >
+            <Plus size={17} strokeWidth={2.6} aria-hidden /> {pending ? "Adding…" : "Add and use it"}
+          </Button>
+        </div>
+      )}
     </Sheet>
   );
 }

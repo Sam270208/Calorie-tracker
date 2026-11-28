@@ -25,12 +25,13 @@ export async function syncPlan(day = todayFn()) {
   if (program) {
     const dayIds = program.days.map((d) => d.id);
     // A different program was activated: drop what is still pending from the old one.
-    const stale = items.filter((i) => i.status === "planned" && (i.programDayId == null || !dayIds.includes(i.programDayId)) && i.source === "auto");
+    const stale = items.filter((i) => i.status === "planned" && i.sessionId == null && (i.programDayId == null || !dayIds.includes(i.programDayId)) && i.source === "auto");
     if (stale.length) {
       await db.plannedWorkout.deleteMany({ where: { id: { in: stale.map((s) => s.id) } } });
       items = items.filter((i) => !stale.includes(i));
     }
-    if (items.length === 0 && dayIds.length) {
+    // Nothing from this program in the week yet (new week, or a program just activated): lay it out.
+    if (dayIds.length && !items.some((i) => i.programDayId != null && dayIds.includes(i.programDayId))) {
       const last = await db.workoutSession.findFirst({ where: { programDayId: { in: dayIds } }, orderBy: [{ date: "desc" }, { id: "desc" }] });
       const startIndex = last ? (dayIds.indexOf(last.programDayId!) + 1) % dayIds.length : 0;
       const weekdays = trainingWeekdays(settings.trainingDays, program.daysPerWeek);

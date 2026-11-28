@@ -80,7 +80,7 @@ Planning the rest of the week:
 - You may reorder sessions, move them to other days, or build one condensed or merged session from exercises in the program (list its programExerciseId values and sets). Keep any single session to a length that fits their usual sessions.
 - At most one session per day. Avoid training the same muscle group hard on consecutive days where the remaining days allow it. Prefer their usual training weekdays, then other days.
 - Let recovery steer volume: if sleep, HRV or resting heart rate have clearly been worse than their own recent baseline for several days, reduce sets or leave a rest day rather than cramming. One poor night is not a trend.
-- Do not schedule sessions before today, and do not reschedule sessions already marked done.
+- Do not schedule sessions before today, and leave out sessions already marked done or in_progress.
 - If the week is on track, return the remaining planned sessions unchanged and say so.
 
 Changing the program (the program should evolve slowly):
@@ -191,7 +191,7 @@ export async function buildCoachContext(plan: PlanState) {
         sets: e.setLogs.filter((l) => l.setType !== "warmup").map((l) => `${l.weightKg}kg x ${l.reps}${l.rir != null ? ` @${l.rir}RIR` : ""}${l.setType !== "normal" ? ` (${l.setType})` : ""}`),
       })),
     })),
-    plannerThisWeek: items.map((i) => ({ date: i.date, name: i.name, programDayId: i.programDayId, status: i.status === "planned" && i.date < day ? "missed" : i.status })),
+    plannerThisWeek: items.map((i) => ({ date: i.date, name: i.name, programDayId: i.programDayId, status: i.status === "planned" && i.sessionId ? "in_progress" : i.status === "planned" && i.date < day ? "missed" : i.status })),
     exerciseLibrary: exercises.map((e) => e.name),
   };
 }
@@ -202,6 +202,7 @@ export async function runCoach(plan: PlanState): Promise<CoachOutput> {
     system: SYSTEM,
     prompt: `Here is my data snapshot.\n\n<snapshot>\n${JSON.stringify(context)}\n</snapshot>\n\nReview how I am going and plan the rest of my week.`,
     schema: CoachOutput,
+    mock: "coach",
     effort: "medium",
     maxTokens: 16000,
   });

@@ -44,6 +44,7 @@ export async function estimateMeal(input: { image?: ImageInput; note?: string })
     images: input.image ? [input.image] : [],
     prompt: note ? `My note about this meal: ${note}` : "Estimate this meal.",
     schema: MealEstimate,
+    mock: "meal",
     effort: "low", // quick turnaround matters more than deep reasoning here
     maxTokens: 4000,
   });

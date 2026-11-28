@@ -48,6 +48,7 @@ export async function importProgram(input: { images: ImageInput[]; note?: string
     images: input.images,
     prompt: `${input.note?.trim() ? `My notes: ${input.note.trim()}\n\n` : ""}Exercise library (reuse these exact names where the same lift appears):\n${input.library.join(", ")}\n\nTranscribe my current plan.`,
     schema: ImportedProgram,
+    mock: "program",
     effort: "medium",
     maxTokens: 16000,
   });
