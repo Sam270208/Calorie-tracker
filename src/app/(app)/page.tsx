@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Activity, CalendarCheck, ChevronRight, Dumbbell, Flame, Footprints, Moon, Scale, Sparkles, Target } from "lucide-react";
 import { LineChart } from "@/components/charts";
 import { Customise } from "@/components/dashboard/Customise";
+import { MorningCheck } from "@/components/dashboard/MorningCheck";
 import { TodayCard } from "@/components/dashboard/TodayCard";
 import { WeightInput } from "@/components/food/FoodLog";
 import { Figure, LinkButton, PageHeader, Tile, cx, fmt } from "@/components/ui";
@@ -10,6 +11,7 @@ import { db } from "@/lib/db";
 import { addDays, fmtDay, rangeDays, weekStart } from "@/lib/dates";
 import { getNutritionState } from "@/lib/nutrition-data";
 import { syncPlan } from "@/lib/planner-data";
+import { getMorningCheck } from "@/lib/readiness-check";
 import { activityAdjustment } from "@/lib/wearables/activity";
 import { fmtSleep, getDailyMetrics } from "@/lib/wearables/read";
 
@@ -44,8 +46,9 @@ export default async function Dashboard() {
   const s = await getNutritionState();
   const { day, settings } = s;
   const monday = weekStart(day);
-  const [plan, report, metrics, program, sessions] = await Promise.all([
+  const [plan, check, report, metrics, program, sessions] = await Promise.all([
     syncPlan(),
+    getMorningCheck(day),
     db.coachReport.findFirst({ where: { status: { not: "dismissed" } }, orderBy: { id: "desc" }, select: { headline: true, status: true } }),
     getDailyMetrics(addDays(day, -28), day),
     db.program.findFirst({ where: { isActive: true }, include: { days: { orderBy: { dayIndex: "asc" } } } }),
@@ -98,6 +101,8 @@ export default async function Dashboard() {
 
       {!settings.onboarded && <Banner title="Welcome to Ember" text="Add your details and goal to get your starting calorie and macro targets." href="/settings" cta="Set up profile" />}
       {s.checkInDue && <Banner title="Your weekly check-in is ready" text="Two quick steps to review last week and set next week's targets." href="/strategy/check-in" cta="Check in" />}
+
+      {show("readiness") && <MorningCheck check={check} plan={plan} />}
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-12">
         <div className="col-span-2 lg:col-span-7">

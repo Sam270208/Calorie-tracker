@@ -223,7 +223,7 @@ export default async function WorkoutsPage({ searchParams }: { searchParams: Pro
                             <span className="flex items-center gap-2">
                               <span className="truncate text-[15px] font-semibold">{s.name}</span>
                               {!s.finishedAt && <Badge tone="accent">In progress</Badge>}
-                              {s.isDeload && <Badge tone="cool">Deload</Badge>}
+                              {s.isDeload && <Badge tone="cool">Lighter</Badge>}
                             </span>
                             <span className="num mt-0.5 block truncate text-[12px] text-faint">
                               {fmtDay(s.date)} · {sets} {sets === 1 ? "set" : "sets"}{s.durationMin ? ` · ${s.durationMin} min` : ""}

@@ -108,7 +108,7 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
           </div>
           {(session.isDeload || session.notes) && (
             <div className="mt-4 space-y-1.5 border-t border-line pt-3.5 text-[14px] text-muted">
-              {session.isDeload && <p>Deload session. Weights were not adjusted from this one.</p>}
+              {session.isDeload && <p>Lighter session. Weights were not adjusted from this one.</p>}
               {session.notes && <p className="whitespace-pre-wrap">{session.notes}</p>}
             </div>
           )}

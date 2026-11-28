@@ -1,5 +1,6 @@
 // Dashboard cards I can show or hide. "today" is always on.
 export const DASH_CARDS = [
+  { id: "readiness", label: "Readiness today" },
   { id: "expenditure", label: "Estimated expenditure" },
   { id: "weight", label: "Trend weight" },
   { id: "balance", label: "Energy balance" },

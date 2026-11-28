@@ -28,7 +28,7 @@ async function sidebarData(): Promise<SidebarData> {
       week.push({
         key: `d${d.id}`,
         label: d.name,
-        sub: done ? `Done ${fmtDay(done.date, { weekday: "short" })}` : "Scheduled",
+        sub: done ? (done.finishedAt ? `Done ${fmtDay(done.date, { weekday: "short" })}` : "In progress") : "Scheduled",
         href: done ? `/workouts/${done.id}` : "/workouts",
         done: Boolean(done?.finishedAt),
       });

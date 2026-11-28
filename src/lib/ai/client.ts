@@ -12,10 +12,10 @@ export const hasAI = () => Boolean(process.env.ANTHROPIC_API_KEY) || mockMode();
 
 // Local development only: AI_MOCK=1 returns canned answers so the screens can be
 // built and tested without a key or any spend. Ignored in production.
-const mockMode = () => process.env.NODE_ENV !== "production" && process.env.AI_MOCK === "1";
+export const mockMode = () => process.env.NODE_ENV !== "production" && process.env.AI_MOCK === "1";
 
 let client: Anthropic | null = null;
-const anthropic = () => (client ??= new Anthropic({ maxRetries: 2, timeout: 120_000 }));
+export const anthropic = () => (client ??= new Anthropic({ maxRetries: 2, timeout: 120_000 }));
 
 /** A failure worth showing to me as-is (plain language, no stack traces). */
 export class AIError extends Error {}
@@ -23,7 +23,7 @@ export class AIError extends Error {}
 export type ImageInput = { mediaType: "image/jpeg" | "image/png" | "image/webp"; data: string };
 
 // Models that support the server-side refusal fallback.
-const supportsFallback = (model: string) => /^claude-(opus-5|fable-5-[12]|sonnet-5-5)/.test(model);
+export const supportsFallback = (model: string) => /^claude-(opus-5|fable-5-[12]|sonnet-5-5)/.test(model);
 
 /**
  * Ask Claude for a reply that must match a schema.
@@ -79,6 +79,18 @@ export async function askStructured<S extends z.ZodType>(args: {
     if (e instanceof Anthropic.APIError) throw new AIError(`Claude returned an error (${e.status ?? "unknown"}). Try again shortly.`);
     throw e;
   }
+}
+
+/** Turn an SDK error into a sentence worth showing. */
+export function describeAIError(e: unknown): string {
+  if (e instanceof AIError) return e.message;
+  if (e instanceof Anthropic.AuthenticationError) return "The Anthropic API key was rejected. Check ANTHROPIC_API_KEY in Vercel.";
+  if (e instanceof Anthropic.PermissionDeniedError) return "This API key is not allowed to use that model.";
+  if (e instanceof Anthropic.RateLimitError) return "Claude is rate limited right now. Try again in a minute.";
+  if (e instanceof Anthropic.BadRequestError) return `Claude could not process that: ${e.message}`;
+  if (e instanceof Anthropic.APIConnectionError) return "Could not reach Claude. Check your connection and try again.";
+  if (e instanceof Anthropic.APIError) return `Claude returned an error (${e.status ?? "unknown"}). Try again shortly.`;
+  return "Something went wrong. Please try again.";
 }
 
 /** Strip a data URL down to what the API needs, rejecting anything that is not an image. */
