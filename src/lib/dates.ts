@@ -61,3 +61,8 @@ export function relativeDay(day: string): string {
   if (day === addDays(t, 1)) return "Tomorrow";
   return fmtDay(day);
 }
+
+/** Current Sydney clock time as "HH:MM". */
+export function nowTime(): string {
+  return new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date());
+}

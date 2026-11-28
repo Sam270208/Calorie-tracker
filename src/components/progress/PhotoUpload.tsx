@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { addPhoto } from "@/app/(app)/progress/actions";
-import { Button, Field, Input } from "@/components/ui";
+import { ImagePlus } from "lucide-react";
+import { Button, Field, Input, btn } from "@/components/ui";
 
 /** Downscale in the browser so photos stay small enough to live in the database. */
 async function shrink(file: File, max = 1280): Promise<string> {
@@ -33,10 +34,10 @@ export function PhotoUpload({ today }: { today: string }) {
         </Field>
       </div>
       <input
+        id="progress-photo"
         type="file"
         accept="image/*"
-        aria-label="Choose photo"
-        className="block w-full text-sm text-muted file:mr-3 file:rounded-xl file:border-0 file:bg-white/10 file:px-4 file:py-2.5 file:text-sm file:font-medium file:text-fg hover:file:bg-white/15"
+        className="sr-only"
         onChange={async (e) => {
           const f = e.target.files?.[0];
           setError(null);
@@ -48,28 +49,43 @@ export function PhotoUpload({ today }: { today: string }) {
           }
         }}
       />
-      {image && (
+      {image ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={image} alt="Preview" className="max-h-64 rounded-xl border border-line" />
+        <img src={image} alt="Preview" className="max-h-72 w-full rounded-2xl object-cover" />
+      ) : (
+        <label htmlFor="progress-photo" className="grid h-32 cursor-pointer place-items-center rounded-2xl bg-raised text-center transition hover:bg-hover">
+          <span className="flex flex-col items-center gap-1.5 text-[14px] font-medium text-muted">
+            <ImagePlus size={22} aria-hidden />
+            Choose a photo
+          </span>
+        </label>
       )}
-      {error && <p className="text-sm text-accent-soft">{error}</p>}
-      <Button
-        variant="primary"
-        disabled={!image || pending}
-        onClick={() =>
-          start(async () => {
-            try {
-              await addPhoto({ date, image: image!, note });
-              setImage(null);
-              setNote("");
-            } catch (e) {
-              setError(e instanceof Error ? e.message : "Could not save");
+      {error && <p className="text-[13px] font-medium text-accent-soft">{error}</p>}
+      {image && (
+        <div className="flex gap-2">
+          <Button
+            variant="primary"
+            className="flex-1"
+            disabled={pending}
+            onClick={() =>
+              start(async () => {
+                try {
+                  await addPhoto({ date, image, note });
+                  setImage(null);
+                  setNote("");
+                } catch (e) {
+                  setError(e instanceof Error ? e.message : "Could not save");
+                }
+              })
             }
-          })
-        }
-      >
-        {pending ? "Saving…" : "Save photo"}
-      </Button>
+          >
+            {pending ? "Saving…" : "Save photo"}
+          </Button>
+          <label htmlFor="progress-photo" className={btn({ variant: "soft" }, "cursor-pointer")}>
+            Change
+          </label>
+        </div>
+      )}
     </div>
   );
 }

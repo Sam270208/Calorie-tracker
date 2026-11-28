@@ -2,12 +2,14 @@ import { FoodLog } from "@/components/food/FoodLog";
 import { FOOD_TABS } from "@/components/food/tabs";
 import { Card, Tabs } from "@/components/ui";
 import { ManualMetrics } from "@/components/wearables/ManualMetrics";
+import { hasAI } from "@/lib/ai/client";
 import { db } from "@/lib/db";
 import { addDays, fmtDay, isDay, rangeDays, today, weekStart } from "@/lib/dates";
 import { getDayTotals, getNutritionState } from "@/lib/nutrition-data";
 import { getDailyMetrics } from "@/lib/wearables/read";
 
 export const metadata = { title: "Food Log" };
+export const maxDuration = 60; // photo estimates can take a little while
 
 export default async function FoodPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
   const { date: q } = await searchParams;
@@ -57,6 +59,7 @@ export default async function FoodPage({ searchParams }: { searchParams: Promise
         recents={recents}
         targets={state.targets}
         weight={weight?.weightKg ?? null}
+        aiEnabled={hasAI()}
         week={rangeDays(monday, addDays(monday, 6)).map((d) => ({
           date: d,
           label: fmtDay(d, { weekday: "short" }),

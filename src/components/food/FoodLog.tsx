@@ -9,8 +9,9 @@ import { Bar, Button, Input, Ring, cx, fmt } from "@/components/ui";
 import { addDays, relativeDay } from "@/lib/dates";
 import type { Targets } from "@/lib/nutrition";
 import { FoodForm, type FoodRow } from "./FoodForm";
+import { SnapMeal } from "./SnapMeal";
 
-type Entry = { id: number; meal: string; name: string; grams: number; kcal: number; protein: number; carbs: number; fat: number; foodId: number | null };
+type Entry = { id: number; meal: string; name: string; grams: number; kcal: number; protein: number; carbs: number; fat: number; foodId: number | null; source: string; eatenAt: string | null };
 type RecipeRow = { id: number; name: string; kcal: number; items: { foodId: number; grams: number }[] };
 type PlateItem = { foodId: number; amount: string; unit: "g" | "serving" };
 
@@ -35,6 +36,7 @@ export function FoodLog({
   targets,
   weight,
   week,
+  aiEnabled,
 }: {
   date: string;
   today: string;
@@ -45,6 +47,7 @@ export function FoodLog({
   targets: Targets;
   weight: number | null;
   week: { date: string; label: string; num: number; logged: boolean }[];
+  aiEnabled: boolean;
 }) {
   const [pending, start] = useTransition();
   const [plateMeal, setPlateMeal] = useState<string | null>(null);
@@ -73,6 +76,9 @@ export function FoodLog({
             )}
           </div>
           <div className="flex items-center">
+            <span className="mr-1">
+              <SnapMeal date={date} enabled={aiEnabled} />
+            </span>
             <Link href={`/food?date=${addDays(date, -7)}`} aria-label="Previous week" className="grid h-10 w-10 place-items-center rounded-full text-muted hover:bg-white/8 hover:text-fg">
               <ChevronLeft size={20} />
             </Link>
@@ -175,7 +181,10 @@ export function FoodLog({
                       <span className={cx("flex min-w-0 flex-1 items-center gap-3 self-stretch py-2.5", i > 0 && "border-t border-line")}>
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-[15px]">{e.name}</span>
-                          <span className="num block text-[12px] text-faint">{fmt(e.grams)} g</span>
+                          <span className="num block text-[12px] text-faint">
+                            {fmt(e.grams)} g{e.eatenAt ? ` · ${e.eatenAt}` : ""}
+                            {e.source !== "manual" ? " · estimated" : ""}
+                          </span>
                         </span>
                         <span className="num text-[15px] text-muted">{fmt(e.kcal)}</span>
                       </span>

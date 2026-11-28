@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { FileUp } from "lucide-react";
-import { Badge, Button, Field, Select, btn } from "@/components/ui";
+import { Badge, Button, Field, Select, btn, inputCls } from "@/components/ui";
 import { addDays, fmtDay } from "@/lib/dates";
 import {
   CSV_TARGETS,
@@ -128,48 +128,57 @@ export function ImportFlow({ today, providerNames, metricLabels }: { today: stri
       {(stage.name === "idle" || stage.name === "done" || stage.name === "error") && (
         <div>
           {stage.name === "done" && (
-            <p role="status" className="mb-3 rounded-xl border border-accent/30 bg-accent/10 px-3 py-2 text-sm text-accent-soft">
+            <p role="status" className="mb-4 rounded-2xl bg-accent/12 px-4 py-3 text-[14px] text-accent-soft">
               {stage.message}
             </p>
           )}
           {stage.name === "error" && (
-            <p role="alert" className="mb-3 rounded-xl border border-line bg-white/6 px-3 py-2 text-sm">
+            <p role="alert" className="mb-4 rounded-2xl bg-white/6 px-4 py-3 text-[14px]">
               {stage.message}
             </p>
           )}
-          <label htmlFor="wearable-file" className={btn({ variant: "primary" }, "cursor-pointer")}>
-            <FileUp size={17} aria-hidden /> Choose a file
-          </label>
-          <ul className="mt-3 space-y-1 text-sm text-muted">
-            <li>
-              <span className="text-fg">Apple Health:</span> Health app → profile picture → Export All Health Data, unzip, pick <code className="text-fg">export.xml</code>. Hume and Luna records inside are recognised by their source name.
-            </li>
-            <li>
-              <span className="text-fg">CSV:</span> any daily export from the Hume or Luna app. You choose what each column means before anything is saved.
-            </li>
-          </ul>
-          <p className="mt-2 text-xs text-faint">Files are read on this device. Only the daily totals are uploaded.</p>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
+            <label htmlFor="wearable-file" className={btn({ variant: "primary", size: "lg" }, "cursor-pointer sm:min-w-[13rem]")}>
+              <FileUp size={18} aria-hidden /> Choose a file
+            </label>
+            <dl className="min-w-0 flex-1 space-y-2 text-[13px] leading-snug text-muted">
+              <div>
+                <dt className="inline font-semibold text-fg">Apple Health. </dt>
+                <dd className="inline">
+                  Health app, profile picture, Export All Health Data. Unzip and pick <code className="font-mono text-[12px] text-fg">export.xml</code>. Hume and Luna records are recognised by source.
+                </dd>
+              </div>
+              <div>
+                <dt className="inline font-semibold text-fg">CSV. </dt>
+                <dd className="inline">Any daily export from the Hume or Luna app. You map the columns before anything is saved.</dd>
+              </div>
+            </dl>
+          </div>
+          <p className="mt-4 text-[12px] text-faint">Files are read on this device. Only the daily totals are uploaded.</p>
         </div>
       )}
 
       {stage.name === "parsing" && (
         <div role="status">
-          <div className="mb-2 text-sm">Reading the export… {stage.pct}%</div>
-          <div className="h-2 overflow-hidden rounded-full bg-white/8">
+          <div className="mb-2.5 flex items-baseline justify-between text-[15px]">
+            <span>Reading the export…</span>
+            <span className="num font-semibold">{stage.pct}%</span>
+          </div>
+          <div className="h-1.5 overflow-hidden rounded-full bg-white/8">
             <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${stage.pct}%` }} />
           </div>
-          <div className="mt-2 text-xs text-faint">{stage.records.toLocaleString("en-AU")} relevant records so far. Large exports can take a minute.</div>
+          <div className="num mt-2.5 text-[12px] text-faint">{stage.records.toLocaleString("en-AU")} relevant records so far. Large exports can take a minute.</div>
         </div>
       )}
 
       {stage.name === "importing" && (
-        <div role="status" className="text-sm">
-          Saving… part {stage.done + 1} of {stage.total}
+        <div role="status" className="text-[15px]">
+          Saving… <span className="num text-muted">part {stage.done + 1} of {stage.total}</span>
         </div>
       )}
 
       {stage.name === "csv" && (
-        <div className="mb-4 space-y-3">
+        <div className="mb-5 space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="This file is from">
               <Select value={stage.device} onChange={(e) => setStage({ ...stage, device: e.target.value })}>
@@ -189,13 +198,13 @@ export function ImportFlow({ today, providerNames, metricLabels }: { today: stri
             )}
           </div>
           <div>
-            <div className="mb-1 text-xs font-medium text-muted">What each column holds</div>
+            <div className="mb-2 text-[13px] font-medium text-muted">What each column holds</div>
             <div className="grid gap-2 sm:grid-cols-2">
               {stage.table.headers.map((h, i) => (
-                <label key={i} className="flex items-center gap-2 rounded-xl border border-line bg-white/4 px-3 py-1.5">
-                  <span className="min-w-0 flex-1 truncate text-sm" title={h}>
-                    {h || `Column ${i + 1}`}
-                    <span className="ml-2 text-xs text-faint">{stage.table.rows[0]?.[i]}</span>
+                <label key={i} className="flex min-h-[52px] items-center gap-2 rounded-xl bg-white/5 py-1 pl-3.5 pr-1">
+                  <span className="min-w-0 flex-1" title={h}>
+                    <span className="block truncate text-[14px] font-medium">{h || `Column ${i + 1}`}</span>
+                    <span className="num block truncate text-[12px] text-faint">{stage.table.rows[0]?.[i]}</span>
                   </span>
                   <select
                     aria-label={`Meaning of column ${h}`}
@@ -207,7 +216,7 @@ export function ImportFlow({ today, providerNames, metricLabels }: { today: stri
                       mapping[i] = e.target.value;
                       setStage({ ...stage, mapping });
                     }}
-                    className="rounded-lg border border-line bg-white/5 px-2 py-1 text-sm"
+                    className={`${inputCls} !h-11 !w-[10.75rem] shrink-0 !bg-white/7 !px-2.5 !text-[14px]`}
                   >
                     {CSV_TARGETS.map((t) => (
                       <option key={t.value} value={t.value}>
@@ -218,9 +227,9 @@ export function ImportFlow({ today, providerNames, metricLabels }: { today: stri
                 </label>
               ))}
             </div>
-            {!stage.mapping.includes("date") && <p className="mt-2 text-sm text-accent-soft">Pick which column is the date to continue.</p>}
+            {!stage.mapping.includes("date") && <p className="mt-2.5 text-[13px] font-medium text-accent-soft">Pick which column is the date to continue.</p>}
             {csvResult && csvResult.skippedRows > 0 && stage.mapping.includes("date") && (
-              <p className="mt-2 text-xs text-faint">{csvResult.skippedRows} rows have a date I could not read and will be skipped.</p>
+              <p className="mt-2.5 text-[12px] text-faint">{csvResult.skippedRows} rows have a date I could not read and will be skipped.</p>
             )}
           </div>
         </div>
@@ -228,13 +237,13 @@ export function ImportFlow({ today, providerNames, metricLabels }: { today: stri
 
       {(stage.name === "apple" || stage.name === "csv") && ready && summary && (
         <div>
-          <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <div className="text-xs text-muted">Preview of</div>
-              <div className="font-medium">{stage.fileName}</div>
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+            <div className="min-w-0">
+              <div className="text-[13px] text-muted">Preview of</div>
+              <div className="truncate text-[17px] font-semibold tracking-[-0.01em]">{stage.fileName}</div>
             </div>
-            <Field label="Import range">
-              <Select value={range} onChange={(e) => setRange(e.target.value)} className="!py-1.5">
+            <Field label="Import range" className="w-full sm:w-60">
+              <Select value={range} onChange={(e) => setRange(e.target.value)}>
                 {RANGES.map((r) => (
                   <option key={r.value} value={r.value}>
                     {r.label}
@@ -245,24 +254,32 @@ export function ImportFlow({ today, providerNames, metricLabels }: { today: stri
           </div>
 
           {total === 0 ? (
-            <p className="rounded-xl border border-dashed border-line px-3 py-4 text-sm text-muted">Nothing to import with these settings.</p>
+            <p className="rounded-2xl bg-white/5 px-4 py-5 text-[14px] text-muted">Nothing to import with these settings.</p>
           ) : (
             <>
-              <p className="text-sm text-muted">
-                {summary.from && summary.to && (
-                  <>
-                    <span className="text-fg">
-                      {fmtDay(summary.from, { day: "numeric", month: "short", year: "numeric" })} to {fmtDay(summary.to, { day: "numeric", month: "short", year: "numeric" })}
-                    </span>
-                    {" · "}
-                  </>
-                )}
-                {summary.weights} weigh-ins · {summary.workouts} workouts
-              </p>
+              <dl className="grid grid-cols-3 gap-3 rounded-2xl bg-white/5 p-4">
+                <div className="min-w-0">
+                  <dd className="num text-[20px] font-semibold leading-none">{ready.metrics.length.toLocaleString("en-AU")}</dd>
+                  <dt className="mt-1.5 text-[12px] text-faint">Daily values</dt>
+                </div>
+                <div className="min-w-0">
+                  <dd className="num text-[20px] font-semibold leading-none">{summary.weights}</dd>
+                  <dt className="mt-1.5 text-[12px] text-faint">Weigh-ins</dt>
+                </div>
+                <div className="min-w-0">
+                  <dd className="num text-[20px] font-semibold leading-none">{summary.workouts}</dd>
+                  <dt className="mt-1.5 text-[12px] text-faint">Workouts</dt>
+                </div>
+              </dl>
+              {summary.from && summary.to && (
+                <p className="num mt-2.5 text-[13px] text-muted">
+                  {fmtDay(summary.from, { day: "numeric", month: "short", year: "numeric" })} to {fmtDay(summary.to, { day: "numeric", month: "short", year: "numeric" })}
+                </p>
+              )}
               <div className="mt-3 space-y-3">
                 {summary.byProvider.map((p) => (
-                  <div key={p.provider} className="rounded-xl border border-line bg-white/4 p-3">
-                    <div className="mb-2 text-sm font-medium">{providerNames[p.provider] ?? p.provider}</div>
+                  <div key={p.provider} className="rounded-2xl bg-white/5 p-4">
+                    <div className="mb-2.5 text-[14px] font-semibold">{providerNames[p.provider] ?? p.provider}</div>
                     <div className="flex flex-wrap gap-1.5">
                       {p.metrics.map((m) => (
                         <Badge key={m.metric}>
@@ -273,44 +290,44 @@ export function ImportFlow({ today, providerNames, metricLabels }: { today: stri
                   </div>
                 ))}
               </div>
-              <div className="scroll-thin mt-3 overflow-x-auto rounded-xl border border-line">
-                <table className="w-full text-left text-sm">
+              <div className="scroll-thin mt-3 overflow-x-auto rounded-2xl bg-white/5">
+                <table className="w-full text-left text-[13px]">
                   <caption className="sr-only">Most recent values that would be imported</caption>
-                  <thead className="text-xs text-muted">
+                  <thead className="text-[12px] text-faint">
                     <tr>
-                      <th className="px-3 py-2 font-medium">Date</th>
-                      <th className="px-3 py-2 font-medium">Source</th>
-                      <th className="px-3 py-2 font-medium">Metric</th>
-                      <th className="px-3 py-2 text-right font-medium">Value</th>
+                      <th className="px-4 pb-1.5 pt-3 font-medium">Date</th>
+                      <th className="hidden px-4 pb-1.5 pt-3 font-medium sm:table-cell">Source</th>
+                      <th className="px-4 pb-1.5 pt-3 font-medium">Metric</th>
+                      <th className="px-4 pb-1.5 pt-3 text-right font-medium">Value</th>
                     </tr>
                   </thead>
                   <tbody>
                     {ready.metrics.slice(-8).reverse().map((m, i) => (
                       <tr key={i} className="border-t border-line">
-                        <td className="whitespace-nowrap px-3 py-1.5">{m.date}</td>
-                        <td className="px-3 py-1.5 text-muted">{providerNames[m.provider] ?? m.provider}</td>
-                        <td className="px-3 py-1.5">{metricLabels[m.metric] ?? m.metric}</td>
-                        <td className="px-3 py-1.5 text-right tabular-nums">
+                        <td className="num whitespace-nowrap px-4 py-2.5">{m.date}</td>
+                        <td className="hidden whitespace-nowrap px-4 py-2.5 text-muted sm:table-cell">{providerNames[m.provider] ?? m.provider}</td>
+                        <td className="whitespace-nowrap px-4 py-2.5">{metricLabels[m.metric] ?? m.metric}</td>
+                        <td className="whitespace-nowrap px-4 py-2.5 text-right tabular-nums">
                           {m.value.toLocaleString("en-AU")} <span className="text-faint">{m.unit}</span>
                         </td>
                       </tr>
                     ))}
                     {ready.workouts.slice(-2).map((w, i) => (
                       <tr key={`w${i}`} className="border-t border-line">
-                        <td className="whitespace-nowrap px-3 py-1.5">{w.date}</td>
-                        <td className="px-3 py-1.5 text-muted">{providerNames[w.provider] ?? w.provider}</td>
-                        <td className="px-3 py-1.5">Workout: {w.type}</td>
-                        <td className="px-3 py-1.5 text-right tabular-nums">
+                        <td className="num whitespace-nowrap px-4 py-2.5">{w.date}</td>
+                        <td className="hidden whitespace-nowrap px-4 py-2.5 text-muted sm:table-cell">{providerNames[w.provider] ?? w.provider}</td>
+                        <td className="whitespace-nowrap px-4 py-2.5">Workout: {w.type}</td>
+                        <td className="whitespace-nowrap px-4 py-2.5 text-right tabular-nums">
                           {Math.round(w.durationMinutes)} <span className="text-faint">min</span>
                         </td>
                       </tr>
                     ))}
                     {ready.weights.slice(-1).map((w, i) => (
                       <tr key={`k${i}`} className="border-t border-line">
-                        <td className="whitespace-nowrap px-3 py-1.5">{w.date}</td>
-                        <td className="px-3 py-1.5 text-muted">Weight log</td>
-                        <td className="px-3 py-1.5">Body weight</td>
-                        <td className="px-3 py-1.5 text-right tabular-nums">
+                        <td className="num whitespace-nowrap px-4 py-2.5">{w.date}</td>
+                        <td className="hidden whitespace-nowrap px-4 py-2.5 text-muted sm:table-cell">Weight log</td>
+                        <td className="whitespace-nowrap px-4 py-2.5">Body weight</td>
+                        <td className="whitespace-nowrap px-4 py-2.5 text-right tabular-nums">
                           {w.weightKg} <span className="text-faint">kg</span>
                         </td>
                       </tr>
@@ -318,11 +335,11 @@ export function ImportFlow({ today, providerNames, metricLabels }: { today: stri
                   </tbody>
                 </table>
               </div>
-              <p className="mt-2 text-xs text-faint">Weigh-ins join your weight log but never replace one you typed in yourself. Workouts are kept as imported sessions.</p>
+              <p className="mt-2.5 text-[12px] leading-snug text-faint">Weigh-ins join your weight log but never replace one you typed in yourself. Workouts are kept as imported sessions.</p>
             </>
           )}
 
-          <div className="mt-4 flex gap-2">
+          <div className="mt-5 flex gap-2">
             <Button variant="primary" onClick={confirm} disabled={total === 0 || (stage.name === "csv" && !stage.mapping.includes("date"))}>
               Confirm import
             </Button>

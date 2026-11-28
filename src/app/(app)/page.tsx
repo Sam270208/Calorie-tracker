@@ -5,11 +5,14 @@ import { Customise } from "@/components/dashboard/Customise";
 import { TodayCard } from "@/components/dashboard/TodayCard";
 import { WeightInput } from "@/components/food/FoodLog";
 import { Figure, LinkButton, PageHeader, Tile, cx, fmt } from "@/components/ui";
+import { hasAI } from "@/lib/ai/client";
 import { db } from "@/lib/db";
 import { addDays, fmtDay, rangeDays, weekStart } from "@/lib/dates";
 import { getNutritionState } from "@/lib/nutrition-data";
 import { activityAdjustment } from "@/lib/wearables/activity";
 import { fmtSleep, getDailyMetrics } from "@/lib/wearables/read";
+
+export const maxDuration = 60;
 
 const fmtRate = (r: number) => `${r > 0 ? "+" : r < 0 ? "−" : ""}${Math.abs(r).toFixed(2)}`;
 const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${fmt(Math.abs(n))}`;
@@ -95,7 +98,7 @@ export default async function Dashboard() {
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-12">
         <div className="col-span-2 lg:col-span-7">
-          <TodayCard eaten={s.todayTotals} targets={s.targets} />
+          <TodayCard eaten={s.todayTotals} targets={s.targets} date={day} aiEnabled={hasAI()} />
         </div>
 
         {show("weight") && (

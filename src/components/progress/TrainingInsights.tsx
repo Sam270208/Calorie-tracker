@@ -1,5 +1,6 @@
 import { Trophy } from "lucide-react";
-import { Card } from "@/components/ui";
+import { cx } from "@/components/ui";
+import { CatLabel } from "@/components/workouts/bits";
 import { db } from "@/lib/db";
 import { addDays, fmtShort, today, weekStart } from "@/lib/dates";
 import { MUSCLES } from "@/lib/seed";
@@ -65,47 +66,54 @@ export async function TrainingInsights({ weeks = 12 }: { weeks?: number }) {
     .sort((a, b) => b.points.length - a.points.length || a.name.localeCompare(b.name));
   const prRows = [...prs.values()].sort((a, b) => b.e1rm - a.e1rm);
 
+  const cols = "grid grid-cols-3 gap-x-3 sm:grid-cols-[1.5fr_1fr_1fr_1fr] sm:items-center";
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 sm:space-y-4">
       <TrainingCharts volume={volume} muscles={MUSCLES} strength={strength} />
-      <Card title="Personal records">
+      <section className="card overflow-hidden">
+        <div className="px-5 pb-3 pt-5">
+          <CatLabel color="var(--color-accent-soft)" icon={<Trophy size={15} aria-hidden />}>
+            Personal records
+          </CatLabel>
+        </div>
         {prRows.length === 0 ? (
-          <p className="py-6 text-center text-sm text-faint">Your records appear here once you log workouts.</p>
+          <p className="px-5 pb-10 pt-6 text-center text-[14px] text-faint">Your records appear here once you log workouts.</p>
         ) : (
-          <div className="scroll-thin overflow-x-auto">
-            <table className="w-full min-w-[30rem] text-left text-sm">
-              <thead className="text-xs text-faint">
-                <tr>
-                  <th className="pb-2 font-medium">Exercise</th>
-                  <th className="pb-2 font-medium">Heaviest</th>
-                  <th className="pb-2 font-medium">Best e1RM</th>
-                  <th className="pb-2 font-medium">Most reps</th>
-                </tr>
-              </thead>
-              <tbody className="tabular-nums">
-                {prRows.map((r) => (
-                  <tr key={r.name} className="border-t border-line">
-                    <td className="py-2.5 pr-3 font-medium">
-                      <Trophy size={14} className="mr-1.5 inline text-accent" aria-hidden />
-                      {r.name}
-                    </td>
-                    <td className="py-2.5 pr-3">
+          <>
+            <div className={cx(cols, "hidden px-5 pb-2 text-[12px] font-medium text-faint sm:grid")}>
+              <span>Exercise</span>
+              <span>Heaviest</span>
+              <span>Best e1RM</span>
+              <span>Most reps</span>
+            </div>
+            <ul>
+              {prRows.map((r) => (
+                <li key={r.name} className={cx(cols, "gap-y-2 border-t border-line px-5 py-3.5")}>
+                  <span className="col-span-3 truncate text-[15px] font-semibold sm:col-span-1">{r.name}</span>
+                  <span className="min-w-0">
+                    <span className="mb-0.5 block text-[11px] text-faint sm:hidden">Heaviest</span>
+                    <span className="num block text-[15px] font-medium">
                       {r.weight} kg × {r.weightReps}
-                      <span className="ml-1.5 text-xs text-faint">{fmtShort(r.weightDate)}</span>
-                    </td>
-                    <td className="py-2.5 pr-3">
-                      {r.e1rm.toFixed(1)} kg<span className="ml-1.5 text-xs text-faint">{fmtShort(r.e1rmDate)}</span>
-                    </td>
-                    <td className="py-2.5">
-                      {r.reps} @ {r.repsWeight} kg
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                    </span>
+                    <span className="num block text-[11px] text-faint">{fmtShort(r.weightDate)}</span>
+                  </span>
+                  <span className="min-w-0">
+                    <span className="mb-0.5 block text-[11px] text-faint sm:hidden">Best e1RM</span>
+                    <span className="num block text-[15px] font-medium">{r.e1rm.toFixed(1)} kg</span>
+                    <span className="num block text-[11px] text-faint">{fmtShort(r.e1rmDate)}</span>
+                  </span>
+                  <span className="min-w-0">
+                    <span className="mb-0.5 block text-[11px] text-faint sm:hidden">Most reps</span>
+                    <span className="num block text-[15px] font-medium">{r.reps}</span>
+                    <span className="num block text-[11px] text-faint">at {r.repsWeight} kg</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
-      </Card>
+      </section>
     </div>
   );
 }

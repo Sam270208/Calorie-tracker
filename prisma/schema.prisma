@@ -33,6 +33,9 @@ model UserSettings {
   units            String  @default("kg")
   dashboardCards   Json    @default("[]") // hidden card ids
   onboarded        Boolean @default(false)
+  trainingDays     Json    @default("[]") // preferred weekdays (0 = Sunday); empty = pick for me
+  coachNotes       String  @default("") // free-text context for the coach: injuries, preferences
+  ingestTokenHash  String? // SHA-256 of the token my iPhone Shortcut sends; never the token itself
 }
 
 // ───────────── Nutrition ─────────────
@@ -80,6 +83,8 @@ model FoodLogEntry {
   protein   Float
   carbs     Float
   fat       Float
+  source    String   @default("manual") // manual | photo | text
+  eatenAt   String? // "HH:MM" Sydney time, set automatically for photo/text logs
   createdAt DateTime @default(now())
   food      Food?    @relation(fields: [foodId], references: [id], onDelete: SetNull)
 
@@ -166,6 +171,7 @@ model ProgramDay {
   program   Program           @relation(fields: [programId], references: [id], onDelete: Cascade)
   exercises ProgramExercise[]
   sessions  WorkoutSession[]
+  planned   PlannedWorkout[]
 
   @@index([programId])
 }
@@ -264,6 +270,39 @@ model ProgressPhoto {
   image     String // data URL, downscaled in the browser before upload
   note      String   @default("")
   createdAt DateTime @default(now())
+}
+
+// ───────────── Planner + coach ─────────────
+
+// One training slot in my week. Created automatically from the active program,
+// and rearranged by me or by the coach when a day is missed.
+model PlannedWorkout {
+  id           Int     @id @default(autoincrement())
+  date         String
+  programDayId Int?
+  name         String
+  status       String  @default("planned") // planned | done | skipped
+  note         String  @default("")
+  // Optional explicit content for a condensed or merged session:
+  // [{ programExerciseId, sets }]. Empty = the program day as written.
+  exercises    Json    @default("[]")
+  source       String  @default("auto") // auto | coach | user
+  sessionId    Int?
+
+  programDay ProgramDay? @relation(fields: [programDayId], references: [id], onDelete: SetNull)
+
+  @@index([date])
+}
+
+// A review written by the coach, with the changes it proposed.
+model CoachReport {
+  id        Int      @id @default(autoincrement())
+  createdAt DateTime @default(now())
+  kind      String   @default("review") // review | replan
+  headline  String
+  summary   String
+  payload   Json // insights, proposed plan, proposed program changes
+  status    String   @default("new") // new | applied | dismissed
 }
 
 // ───────────── Wearables ─────────────

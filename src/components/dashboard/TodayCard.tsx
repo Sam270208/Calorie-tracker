@@ -5,6 +5,7 @@ import { useSyncExternalStore } from "react";
 import { Flame, Plus } from "lucide-react";
 import { Segmented } from "@/components/client";
 import { Bar, Ring, btn, fmt } from "@/components/ui";
+import { SnapMeal } from "@/components/food/SnapMeal";
 import type { Targets } from "@/lib/nutrition";
 
 type Mode = "eaten" | "remaining";
@@ -17,7 +18,7 @@ const subscribe = (cb: () => void) => {
 const read = (): Mode => (typeof localStorage !== "undefined" && localStorage.getItem(KEY) === "remaining" ? "remaining" : "eaten");
 
 /** Today's calories and macros, switchable between "eaten so far" and "remaining". */
-export function TodayCard({ eaten, targets }: { eaten: { kcal: number; protein: number; carbs: number; fat: number }; targets: Targets }) {
+export function TodayCard({ eaten, targets, date, aiEnabled }: { eaten: { kcal: number; protein: number; carbs: number; fat: number }; targets: Targets; date: string; aiEnabled: boolean }) {
   const mode = useSyncExternalStore(subscribe, read, () => "eaten" as Mode);
   const setMode = (m: Mode) => {
     localStorage.setItem(KEY, m);
@@ -78,9 +79,12 @@ export function TodayCard({ eaten, targets }: { eaten: { kcal: number; protein: 
         </div>
       </div>
 
-      <Link href="/food" className={btn({ variant: "primary", size: "lg" }, "mt-6 w-full")}>
-        <Plus size={19} strokeWidth={2.6} aria-hidden /> Log food
-      </Link>
+      <div className="mt-6 flex gap-2.5">
+        <Link href="/food" className={btn({ variant: "primary", size: "lg" }, "flex-1")}>
+          <Plus size={19} strokeWidth={2.6} aria-hidden /> Log food
+        </Link>
+        <SnapMeal date={date} enabled={aiEnabled} variant="icon" />
+      </div>
     </section>
   );
 }

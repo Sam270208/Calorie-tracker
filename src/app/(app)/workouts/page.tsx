@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Play } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Dumbbell, Play, Plus, Watch } from "lucide-react";
 import { Submit } from "@/components/client";
-import { Badge, Card, EmptyState, Field, Input, LinkButton, PageHeader, Select, cx } from "@/components/ui";
+import { Badge, Field, Input, LinkButton, PageHeader, SectionTitle, Select, cx } from "@/components/ui";
+import { CatLabel } from "@/components/workouts/bits";
 import { db } from "@/lib/db";
 import { addDays, fmtDay, today, weekday } from "@/lib/dates";
 import { sessionPlan } from "@/lib/training";
@@ -58,169 +59,207 @@ export default async function WorkoutsPage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <PageHeader title="Workouts" subtitle="Start a session, or look back at what you've done." actions={<LinkButton href="/programs">Programs</LinkButton>} />
+      <PageHeader
+        eyebrow={fmtDay(day, { weekday: "long", day: "numeric", month: "long" })}
+        title="Workouts"
+        actions={
+          <LinkButton href="/programs" size="sm">
+            Programs
+          </LinkButton>
+        }
+      />
 
       {inProgress && (
-        <Card className="mb-4 border-accent/30">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <div className="text-xs text-muted">In progress · {fmtDay(inProgress.date)}</div>
-              <div className="text-lg font-semibold">{inProgress.name}</div>
-            </div>
-            <LinkButton href={`/workouts/${inProgress.id}`} variant="primary" size="lg">
-              <Play size={17} aria-hidden /> Resume
-            </LinkButton>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-[22px] bg-accent/12 p-5 sm:mb-4">
+          <div className="min-w-0">
+            <div className="text-[13px] font-semibold text-accent-soft">In progress · {fmtDay(inProgress.date)}</div>
+            <div className="mt-0.5 truncate text-[20px] font-semibold tracking-[-0.02em]">{inProgress.name}</div>
           </div>
-        </Card>
+          <LinkButton href={`/workouts/${inProgress.id}`} variant="primary" size="lg">
+            <Play size={17} fill="currentColor" aria-hidden /> Resume
+          </LinkButton>
+        </div>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card title={program ? program.name : "Program workout"}>
+      <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-2">
+        <section className="card flex flex-col p-5">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <CatLabel icon={<Dumbbell size={15} aria-hidden />}>{program ? program.name : "Program workout"}</CatLabel>
+            {plan && <span className="num shrink-0 text-[12px] font-medium text-faint">{plan.label}</span>}
+          </div>
           {program && program.days.length > 0 ? (
-            <form action={startProgramSession} className="space-y-3">
-              {plan && <p className="text-xs text-muted">{plan.label}</p>}
+            <form action={startProgramSession} className="flex flex-1 flex-col gap-4">
               <fieldset className="space-y-1.5">
                 <legend className="sr-only">Program day</legend>
                 {program.days.map((d) => (
-                  <label key={d.id} className="flex cursor-pointer items-center gap-3 rounded-xl border border-line px-3 py-3 transition hover:bg-white/6 has-[:checked]:border-accent/40 has-[:checked]:bg-accent/10">
-                    <input type="radio" name="programDayId" value={d.id} defaultChecked={d.id === nextDayId} className="h-5 w-5 accent-amber-400" />
-                    <span className="flex-1 font-medium">{d.name}</span>
+                  <label key={d.id} className="flex min-h-[56px] cursor-pointer items-center gap-3 rounded-2xl bg-raised px-4 transition hover:bg-hover has-[:checked]:bg-accent/14 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent">
+                    <input type="radio" name="programDayId" value={d.id} defaultChecked={d.id === nextDayId} className="peer sr-only" />
+                    <span className="grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full border-[1.5px] border-white/25 text-[#1c1100] transition peer-checked:border-accent peer-checked:bg-accent [&>svg]:opacity-0 peer-checked:[&>svg]:opacity-100">
+                      <Check size={13} strokeWidth={3.2} aria-hidden />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15px] font-semibold">{d.name}</span>
+                      <span className="num block text-[12px] text-faint">{d._count.exercises} exercises</span>
+                    </span>
                     {d.id === nextDayId && <Badge tone="accent">Up next</Badge>}
-                    <span className="text-xs text-faint">{d._count.exercises} exercises</span>
                   </label>
                 ))}
               </fieldset>
               {gymSelect}
-              <Submit size="lg" className="w-full" pendingText="Starting…">
-                <Play size={17} aria-hidden /> Start workout
+              <Submit size="lg" variant={inProgress ? "soft" : "primary"} className="mt-auto w-full" pendingText="Starting…">
+                <Play size={17} fill="currentColor" aria-hidden /> Start workout
               </Submit>
             </form>
           ) : (
-            <EmptyState title="No active program" action={<LinkButton href="/programs" variant="primary">Choose a program</LinkButton>}>
-              Generate or build a program and make it active to get your days here.
-            </EmptyState>
+            <div className="flex flex-1 flex-col items-center justify-center py-6 text-center">
+              <p className="text-[17px] font-semibold">No active program</p>
+              <p className="mt-1.5 max-w-xs text-[14px] text-muted">Generate or build one and make it active to get your days here.</p>
+              <LinkButton href="/programs" variant={inProgress ? "soft" : "primary"} className="mt-5">
+                Choose a program
+              </LinkButton>
+            </div>
           )}
-        </Card>
+        </section>
 
-        <Card title="One-off workout">
-          <form action={startOneOff} className="space-y-3">
+        <section className="card flex flex-col p-5">
+          <div className="mb-4">
+            <CatLabel icon={<Plus size={15} strokeWidth={2.6} aria-hidden />}>One-off workout</CatLabel>
+          </div>
+          <form action={startOneOff} className="flex flex-1 flex-col gap-4">
             <Field label="Name">
               <Input name="name" placeholder="e.g. Hotel gym session" />
             </Field>
             {gymSelect}
-            <Submit variant="soft" size="lg" className="w-full" pendingText="Starting…">
+            <p className="text-[13px] text-faint">Add exercises as you go. No program needed.</p>
+            <Submit variant="soft" size="lg" className="mt-auto w-full" pendingText="Starting…">
               Start empty workout
             </Submit>
-            <p className="text-xs text-faint">Add exercises as you go. No program needed.</p>
           </form>
-        </Card>
+        </section>
       </div>
 
-      <Card
-        className="mt-4"
-        title="History"
+      <SectionTitle
         action={
-          <div className="flex items-center gap-1 text-sm">
-            <Link href={`/workouts?month=${prevMonth}`} aria-label="Previous month" className="rounded-lg p-1.5 text-muted hover:bg-white/10 hover:text-fg">
-              <ChevronLeft size={18} />
+          <div className="flex items-center">
+            <Link href={`/workouts?month=${prevMonth}`} aria-label="Previous month" className="grid h-10 w-10 place-items-center rounded-full text-muted hover:bg-white/8 hover:text-fg">
+              <ChevronLeft size={20} />
             </Link>
-            <span className="min-w-28 text-center font-medium">{fmtDay(first, { month: "long", year: "numeric" })}</span>
-            <Link href={`/workouts?month=${nextMonth}`} aria-label="Next month" className="rounded-lg p-1.5 text-muted hover:bg-white/10 hover:text-fg">
-              <ChevronRight size={18} />
+            <span className="min-w-[7.5rem] text-center text-[14px] font-semibold">{fmtDay(first, { month: "long", year: "numeric" })}</span>
+            <Link href={`/workouts?month=${nextMonth}`} aria-label="Next month" className="grid h-10 w-10 place-items-center rounded-full text-muted hover:bg-white/8 hover:text-fg">
+              <ChevronRight size={20} />
             </Link>
           </div>
         }
       >
-        <div className="grid grid-cols-7 gap-1 text-center text-xs">
-          {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => (
-            <div key={i} className="pb-1 text-faint">
-              {d}
-            </div>
-          ))}
-          {cells.map((c, i) => {
-            if (!c) return <div key={i} />;
-            const sid = byDay.get(c);
-            const inner = (
-              <>
-                <span className="tabular-nums">{Number(c.slice(8))}</span>
-                <span className="flex h-1.5 gap-0.5">
-                  {sid && <span className="h-1.5 w-1.5 rounded-full bg-accent" />}
-                  {importDays.has(c) && <span className="h-1.5 w-1.5 rounded-full bg-sky-300" />}
-                </span>
-              </>
-            );
-            const cls = cx("flex aspect-square flex-col items-center justify-center gap-1 rounded-xl text-sm", c === day && "border border-white/25", sid ? "bg-accent/12 font-semibold text-fg hover:bg-accent/20" : "text-muted");
-            return sid ? (
-              <Link key={i} href={`/workouts/${sid}`} className={cls} aria-label={`Workout on ${fmtDay(c)}`}>
-                {inner}
-              </Link>
-            ) : (
-              <div key={i} className={cls}>
-                {inner}
+        History
+      </SectionTitle>
+
+      <div className="grid grid-cols-1 items-start gap-3 sm:gap-4 lg:grid-cols-[22rem_minmax(0,1fr)]">
+        <section className="card p-4 sm:p-5">
+          <div className="grid grid-cols-7 gap-y-1 text-center">
+            {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => (
+              <div key={i} className="pb-1.5 text-[11px] font-semibold text-faint">
+                {d}
               </div>
-            );
-          })}
-        </div>
-        <div className="mt-2 flex gap-4 text-xs text-faint">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-accent" /> Logged here
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-sky-300" /> Imported from a device
-          </span>
-        </div>
-
-        <ul className="mt-4 space-y-2">
-          {sessions.map((s) => {
-            const sets = s.exercises.reduce((n, e) => n + e._count.setLogs, 0);
-            return (
-              <li key={s.id}>
-                <Link href={`/workouts/${s.id}`} className="block rounded-2xl border border-line bg-white/3 p-3.5 transition hover:bg-white/8">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-semibold">{s.name}</span>
-                    <span className="flex items-center gap-1.5 text-xs text-muted">
-                      {!s.finishedAt && <Badge tone="accent">In progress</Badge>}
-                      {s.isDeload && <Badge tone="cool">Deload</Badge>}
-                      {fmtDay(s.date)}
-                    </span>
-                  </div>
-                  <div className="mt-1 truncate text-sm text-muted">
-                    {sets} sets{s.durationMin ? ` · ${s.durationMin} min` : ""}
-                    {s.exercises.length ? ` · ${s.exercises.map((e) => e.exercise.name).join(", ")}` : ""}
-                  </div>
+            ))}
+            {cells.map((c, i) => {
+              if (!c) return <div key={i} />;
+              const sid = byDay.get(c);
+              const inner = (
+                <>
+                  <span className="num text-[14px] leading-none">{Number(c.slice(8))}</span>
+                  {importDays.has(c) && <span className="absolute bottom-1 h-1 w-1 rounded-full bg-protein" />}
+                </>
+              );
+              const cls = cx(
+                "relative mx-auto flex h-10 w-10 items-center justify-center rounded-full transition-colors",
+                sid ? "bg-accent/18 font-semibold text-accent-soft hover:bg-accent/28" : "text-muted",
+                c === day && "ring-1 ring-inset ring-white/35",
+              );
+              return sid ? (
+                <Link key={i} href={`/workouts/${sid}`} className={cls} aria-label={`Workout on ${fmtDay(c)}`}>
+                  {inner}
                 </Link>
-              </li>
-            );
-          })}
-          {sessions.length === 0 && <li className="py-4 text-center text-sm text-faint">No workouts logged this month.</li>}
-        </ul>
+              ) : (
+                <div key={i} className={cls}>
+                  {inner}
+                </div>
+              );
+            })}
+          </div>
+          <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 border-t border-line pt-3 text-[12px] text-faint">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-accent/60" /> Logged here
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-protein" /> Imported from a device
+            </span>
+          </div>
+        </section>
 
-        {imported.length > 0 && (
-          <>
-            <h3 className="mb-2 mt-5 text-sm font-medium text-muted">Imported sessions</h3>
-            <ul className="space-y-2">
-              {imported.map((w) => (
-                <li key={w.id} className="rounded-2xl border border-sky-300/15 bg-sky-400/5 p-3.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-medium">{w.type}</span>
-                    <span className="flex items-center gap-1.5 text-xs text-muted">
+        <div className="space-y-3 sm:space-y-4">
+          <section className="card overflow-hidden">
+            {sessions.length === 0 ? (
+              <p className="px-5 py-10 text-center text-[14px] text-faint">No workouts logged this month.</p>
+            ) : (
+              <ul>
+                {sessions.map((s, i) => {
+                  const sets = s.exercises.reduce((n, e) => n + e._count.setLogs, 0);
+                  return (
+                    <li key={s.id}>
+                      <Link href={`/workouts/${s.id}`} className="flex min-h-[64px] items-center gap-3 pl-5 pr-3 transition hover:bg-white/4">
+                        <span className={cx("flex min-w-0 flex-1 items-center gap-3 self-stretch py-3", i > 0 && "border-t border-line")}>
+                          <span className="min-w-0 flex-1">
+                            <span className="flex items-center gap-2">
+                              <span className="truncate text-[15px] font-semibold">{s.name}</span>
+                              {!s.finishedAt && <Badge tone="accent">In progress</Badge>}
+                              {s.isDeload && <Badge tone="cool">Deload</Badge>}
+                            </span>
+                            <span className="num mt-0.5 block truncate text-[12px] text-faint">
+                              {fmtDay(s.date)} · {sets} {sets === 1 ? "set" : "sets"}{s.durationMin ? ` · ${s.durationMin} min` : ""}
+                              {s.exercises.length ? ` · ${s.exercises.map((e) => e.exercise.name).join(", ")}` : ""}
+                            </span>
+                          </span>
+                          <ChevronRight size={16} className="shrink-0 text-faint" aria-hidden />
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+
+          {imported.length > 0 && (
+            <section className="card overflow-hidden">
+              <div className="px-5 pb-1 pt-4">
+                <CatLabel color="var(--color-protein)" icon={<Watch size={15} aria-hidden />}>
+                  Imported from devices
+                </CatLabel>
+              </div>
+              <ul>
+                {imported.map((w, i) => (
+                  <li key={w.id} className="flex min-h-[60px] items-center pl-5 pr-5">
+                    <div className={cx("flex min-w-0 flex-1 items-center gap-3 self-stretch py-3", i > 0 && "border-t border-line")}>
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-[15px] font-medium">{w.type}</div>
+                        <div className="num mt-0.5 truncate text-[12px] text-faint">
+                          {fmtDay(w.date)} · {Math.round(w.durationMinutes)} min
+                          {w.calories != null ? ` · ${Math.round(w.calories)} kcal` : ""}
+                          {w.avgHr != null ? ` · avg ${Math.round(w.avgHr)} bpm` : ""}
+                          {w.notes ? ` · ${w.notes}` : ""}
+                        </div>
+                      </div>
                       <Badge tone="cool">{PROVIDER_LABEL[w.provider] ?? w.provider}</Badge>
-                      {fmtDay(w.date)}
-                    </span>
-                  </div>
-                  <div className="mt-1 text-sm text-muted">
-                    {Math.round(w.durationMinutes)} min
-                    {w.calories != null ? ` · ${Math.round(w.calories)} kcal` : ""}
-                    {w.avgHr != null ? ` · avg ${Math.round(w.avgHr)} bpm` : ""}
-                    {w.notes ? ` · ${w.notes}` : ""}
-                  </div>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-2 text-xs text-faint">Imported sessions are kept as their own record and are not turned into program sets.</p>
-          </>
-        )}
-      </Card>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <p className="border-t border-line px-5 py-3 text-[12px] text-faint">Kept as their own record. They are never turned into program sets.</p>
+            </section>
+          )}
+        </div>
+      </div>
     </>
   );
 }

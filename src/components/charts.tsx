@@ -1,7 +1,7 @@
 "use client";
 
 // Dependency-free SVG charts. Enough for trends; not a charting library.
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 export type Series = {
   name: string;
@@ -11,7 +11,21 @@ export type Series = {
   dashed?: boolean;
 };
 
-const W = 640;
+/** Draw at the container's real pixel width so text and strokes stay the same size on any screen. */
+function useWidth(fallback = 640) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(fallback);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = () => setWidth(Math.max(240, Math.round(el.clientWidth)));
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, width] as const;
+}
 const AXIS = "rgb(235 235 245 / 0.44)";
 const GRID = "rgb(255 255 255 / 0.06)";
 
@@ -57,11 +71,16 @@ export function LineChart({
   zeroBased?: boolean;
 }) {
   const id = useId();
+  const [wrap, W] = useWidth();
   const [hover, setHover] = useState<number | null>(null);
   const xs = Array.from(new Set(series.flatMap((s) => s.points.map((p) => p.x)))).sort();
   const ys = series.flatMap((s) => s.points.map((p) => p.y).filter((y): y is number => y != null));
   if (xs.length === 0 || ys.length === 0) {
-    return <div className="grid h-28 place-items-center rounded-2xl bg-white/3 text-[13px] text-faint">No data yet</div>;
+    return (
+      <div ref={wrap} className="grid h-28 place-items-center rounded-2xl bg-white/3 text-[13px] text-faint">
+        No data yet
+      </div>
+    );
   }
   const [lo, hi] = niceRange(zeroBased ? 0 : Math.min(...ys), Math.max(...ys));
   const padL = 6,
@@ -77,10 +96,12 @@ export function LineChart({
   const fillSeries = lines.length === 1 ? lines[0] : null; // an area fill only reads well with one line
 
   return (
-    <div>
+    <div ref={wrap}>
       <svg
         viewBox={`0 0 ${W} ${height}`}
-        className="w-full touch-pan-y select-none"
+        width="100%"
+        height={height}
+        className="block touch-pan-y select-none"
         role="img"
         aria-label={series.map((s) => s.name).join(", ") + " chart"}
         onPointerMove={(e) => {
@@ -168,8 +189,14 @@ export function BarChart({
   unit?: string;
   refLine?: number;
 }) {
+  const [wrap, W] = useWidth();
   const [hover, setHover] = useState<number | null>(null);
-  if (data.length === 0) return <div className="grid h-28 place-items-center rounded-2xl bg-white/3 text-[13px] text-faint">No data yet</div>;
+  if (data.length === 0)
+    return (
+      <div ref={wrap} className="grid h-28 place-items-center rounded-2xl bg-white/3 text-[13px] text-faint">
+        No data yet
+      </div>
+    );
   const max = Math.max(...data.map((d) => d.y), refLine ?? 0, 1) * 1.12;
   const padL = 6,
     padR = 44,
@@ -179,8 +206,8 @@ export function BarChart({
   const py = (y: number) => padT + (1 - y / max) * (height - padT - padB);
   const labelEvery = Math.ceil(data.length / 5);
   return (
-    <div>
-      <svg viewBox={`0 0 ${W} ${height}`} className="w-full select-none" role="img" aria-label="Bar chart" onPointerLeave={() => setHover(null)}>
+    <div ref={wrap}>
+      <svg viewBox={`0 0 ${W} ${height}`} width="100%" height={height} className="block select-none" role="img" aria-label="Bar chart" onPointerLeave={() => setHover(null)}>
         {[0, 0.5, 1].map((t) => {
           const v = max * t * 0.89;
           return (
