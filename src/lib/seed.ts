@@ -94,30 +94,42 @@ export const PROVIDERS = [
   { id: "manual", name: "Manual entry", status: "connected" },
 ];
 
-let seeded = false;
+const starterExercises = () =>
+  STARTER_EXERCISES.map(([name, muscleGroup, equipment, pattern, isCompound, unilateral, notes]) => ({
+    name,
+    muscleGroup,
+    equipment,
+    pattern,
+    isCompound,
+    unilateral: unilateral ?? false,
+    notes: notes ?? "",
+  }));
 
-/** Idempotent first-run setup: settings row, starter exercises, provider rows, a default gym. */
-export async function ensureSeed() {
-  if (seeded) return;
-  const settings = await db.userSettings.findUnique({ where: { id: 1 } });
-  if (!settings) {
-    await db.userSettings.create({ data: { id: 1 } });
-    await db.exercise.createMany({
-      data: STARTER_EXERCISES.map(([name, muscleGroup, equipment, pattern, isCompound, unilateral, notes]) => ({
-        name,
-        muscleGroup,
-        equipment,
-        pattern,
-        isCompound,
-        unilateral: unilateral ?? false,
-        notes: notes ?? "",
-      })),
-      skipDuplicates: true,
-    });
-    await db.gymProfile.create({ data: { name: "Full gym", equipment: EQUIPMENT, isDefault: true } });
+async function seed() {
+  // Every step is safe to repeat and safe to run from two requests at once.
+  const settings = await db.userSettings.upsert({ where: { id: 1 }, create: { id: 1 }, update: {} });
+  if (!settings.onboarded) {
+    // Fresh install (or a first run that was interrupted): fill in the starters.
+    if ((await db.exercise.count()) === 0) {
+      await db.exercise.createMany({ data: starterExercises(), skipDuplicates: true });
+    }
+    if ((await db.gymProfile.count()) === 0) {
+      await db.gymProfile.create({ data: { name: "Full gym", equipment: EQUIPMENT, isDefault: true } });
+    }
   }
   await db.wearableProvider.createMany({ data: PROVIDERS, skipDuplicates: true });
-  seeded = true;
+}
+
+let seeding: Promise<void> | null = null;
+
+/** Idempotent first-run setup: settings row, starter exercises, provider rows, a default gym. */
+export function ensureSeed(): Promise<void> {
+  // One shared promise per server instance, so the layout and the page never race.
+  seeding ??= seed().catch((e) => {
+    seeding = null;
+    throw e;
+  });
+  return seeding;
 }
 
 export async function getSettings() {
