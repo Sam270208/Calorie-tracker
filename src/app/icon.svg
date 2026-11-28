@@ -1,12 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffbe4d"/><stop offset="0.55" stop-color="#ff9f0a"/><stop offset="1" stop-color="#f47a00"/></linearGradient>
-    <radialGradient id="glow" cx="0.5" cy="0.2" r="0.75"><stop offset="0" stop-color="#fff3d6" stop-opacity="0.55"/><stop offset="0.6" stop-color="#fff3d6" stop-opacity="0"/></radialGradient>
-    <linearGradient id="ink" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1700"/><stop offset="1" stop-color="#140a00"/></linearGradient>
-  </defs>
-  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
-  <rect width="512" height="512" rx="116" fill="url(#glow)"/>
-  <path fill="url(#ink)" d="M262 82c14 66 92 100 92 196 0 66-44 112-98 112s-98-46-98-112c0-50 26-84 52-110 4 30 18 48 34 52-10-52-6-98 18-138z"/>
-  <path fill="#ffa826" d="M256 362c-28 0-48-21-48-48 0-32 26-46 38-78 20 26 58 42 58 80 0 26-20 46-48 46z"/>
-  <rect x="181" y="414" width="150" height="24" rx="12" fill="url(#ink)"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+  <radialGradient id="bg" cx="0.5" cy="0.32" r="0.9"><stop offset="0" stop-color="#1b1d24"/><stop offset="0.6" stop-color="#0c0d11"/><stop offset="1" stop-color="#060709"/></radialGradient>
+  <linearGradient id="heat" x1="0.2" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset="0.45" stop-color="#ff9f0a"/><stop offset="1" stop-color="#ff5a1f"/></linearGradient>
+  <linearGradient id="heatV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd68a"/><stop offset="0.5" stop-color="#ff9f0a"/><stop offset="1" stop-color="#ff5216"/></linearGradient>
+  <radialGradient id="aura" cx="0.5" cy="0.6" r="0.5"><stop offset="0" stop-color="#ff8a1f" stop-opacity="0.42"/><stop offset="1" stop-color="#ff8a1f" stop-opacity="0"/></radialGradient>
+  <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14"/></filter></defs><rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <circle cx="256" cy="300" r="205" fill="url(#aura)"/>
+  <path d="M256 92 C 262 150, 372 212, 372 304 A 116 116 0 0 1 140 304 C 140 212, 250 150, 256 92 Z" fill="#ff7a12" opacity="0.5" filter="url(#soft)"/>
+  <path d="M256 92 C 262 150, 372 212, 372 304 A 116 116 0 0 1 140 304 C 140 212, 250 150, 256 92 Z" fill="url(#heatV)"/>
+  <path d="M256 236 C 259 262, 312 290, 312 330 A 56 56 0 0 1 200 330 C 200 290, 253 262, 256 236 Z" fill="#0c0d11"/></svg>
