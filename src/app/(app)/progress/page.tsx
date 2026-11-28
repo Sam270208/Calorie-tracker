@@ -2,7 +2,7 @@ import { BarChart, LineChart } from "@/components/charts";
 import { Submit } from "@/components/client";
 import { PhotoUpload } from "@/components/progress/PhotoUpload";
 import { RecoveryInsights } from "@/components/progress/RecoveryInsights";
-// TEMP
+import { TrainingInsights } from "@/components/progress/TrainingInsights";
 import { Card, EmptyState, Field, Input, PageHeader, Stat, Tabs, fmt } from "@/components/ui";
 import { db } from "@/lib/db";
 import { addDays, fmtDay, rangeDays } from "@/lib/dates";
@@ -33,7 +33,7 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
       <Tabs tabs={TABS.map((t) => ({ href: `/progress?tab=${t}`, label: LABELS[t] }))} current={`/progress?tab=${tab}`} />
       {tab === "weight" && <WeightTab range={sp.range} />}
       {tab === "nutrition" && <NutritionTab />}
-      {tab === "training" && null}
+      {tab === "training" && <TrainingInsights />}
       {tab === "recovery" && <RecoveryInsights />}
       {tab === "body" && <BodyTab all={sp.photos === "all"} />}
     </>

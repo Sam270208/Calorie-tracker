@@ -1,4 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "crons": [{ "path": "/api/cron/sync", "schedule": "30 19 * * *" }]
+  "crons": [
+    {
+      "path": "/api/cron/sync",
+      "schedule": "30 19 * * *"
+    }
+  ],
+  "regions": [
+    "syd1"
+  ]
 }
