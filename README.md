@@ -14,7 +14,7 @@ npm run dev
 ## Deploy (Vercel)
 
 1. Import the repo as a Vercel project.
-2. Storage → Create Database → Neon Postgres, connect it to the project (sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`).
+2. Storage → Create Database → Supabase (or Neon), connect it to the project. The app reads `DATABASE_URL` or the `POSTGRES_*` variables these set.
 3. Add the `APP_PASSWORD` environment variable.
 4. Deploy. `npm run build` applies migrations, then builds.
 
