@@ -1,0 +1,316 @@
+// Single-user fitness app. All "date" fields are Australia/Sydney calendar
+// days stored as "YYYY-MM-DD" strings, which keeps day maths timezone-proof.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
+}
+
+model UserSettings {
+  id               Int     @id @default(1)
+  name             String  @default("")
+  sex              String  @default("male") // male | female
+  age              Int     @default(25)
+  heightCm         Float   @default(175)
+  weightKg         Float   @default(75) // starting / fallback weight
+  goal             String  @default("maintain") // lose | gain | maintain
+  targetRateKg     Float   @default(0.5) // kg per week, always positive
+  activityFactor   Float   @default(1.4)
+  checkInDay       Int     @default(1) // 0 = Sunday … 6 = Saturday
+  proteinPerKg     Float   @default(1.6)
+  incUpperKg       Float   @default(2.5)
+  incLowerKg       Float   @default(5)
+  incPercent       Float   @default(2.5)
+  deloadEveryWeeks Int     @default(6) // 0 = never
+  restSeconds      Int     @default(120)
+  barWeightKg      Float   @default(20)
+  plates           Json    @default("[25,20,15,10,5,2.5,1.25]") // kg, pairs assumed unlimited
+  units            String  @default("kg")
+  dashboardCards   Json    @default("[]") // hidden card ids
+  onboarded        Boolean @default(false)
+}
+
+// ───────────── Nutrition ─────────────
+
+model Food {
+  id           Int      @id @default(autoincrement())
+  name         String
+  kcal         Float // per 100 g
+  protein      Float
+  carbs        Float
+  fat          Float
+  servingGrams Float? // optional default serving
+  servingLabel String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  entries     FoodLogEntry[]
+  recipeItems RecipeItem[]
+}
+
+model Recipe {
+  id        Int          @id @default(autoincrement())
+  name      String
+  createdAt DateTime     @default(now())
+  items     RecipeItem[]
+}
+
+model RecipeItem {
+  id       Int    @id @default(autoincrement())
+  recipeId Int
+  foodId   Int
+  grams    Float
+  recipe   Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  food     Food   @relation(fields: [foodId], references: [id], onDelete: Cascade)
+}
+
+model FoodLogEntry {
+  id        Int      @id @default(autoincrement())
+  date      String
+  meal      String // breakfast | lunch | dinner | snacks
+  foodId    Int?
+  name      String // snapshot, so history survives food edits/deletes
+  grams     Float
+  kcal      Float // snapshot totals for this entry
+  protein   Float
+  carbs     Float
+  fat       Float
+  createdAt DateTime @default(now())
+  food      Food?    @relation(fields: [foodId], references: [id], onDelete: SetNull)
+
+  @@index([date])
+}
+
+model WeightLog {
+  date     String @id
+  weightKg Float
+  source   String @default("manual") // manual | import | api
+}
+
+model WeeklyTarget {
+  id        Int      @id @default(autoincrement())
+  weekStart String // date the targets take effect
+  calories  Int
+  protein   Int
+  carbs     Int
+  fat       Int
+  tdee      Int? // expenditure estimate at the time
+  note      String   @default("")
+  status    String   @default("accepted") // proposed | accepted
+  createdAt DateTime @default(now())
+
+  @@index([weekStart])
+}
+
+// A day I marked as incomplete at check-in: left out of the expenditure maths.
+model DayStatus {
+  date     String  @id
+  excluded Boolean @default(false)
+}
+
+// ───────────── Workouts ─────────────
+
+model Exercise {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  muscleGroup String // chest | back | shoulders | biceps | triceps | quads | hamstrings | glutes | calves | core | forearms
+  equipment   String // barbell | dumbbell | machine | cable | bodyweight | kettlebell | band | other
+  pattern     String   @default("") // movement slot used by the generator, e.g. squat, hinge, hpush
+  isCompound  Boolean  @default(false)
+  unilateral  Boolean  @default(false)
+  notes       String   @default("")
+  createdAt   DateTime @default(now())
+
+  programExercises ProgramExercise[]
+  sessionExercises SessionExercise[]
+}
+
+model GymProfile {
+  id        Int      @id @default(autoincrement())
+  name      String
+  equipment String[] // equipment types available
+  isDefault Boolean  @default(false)
+
+  programs Program[]
+  sessions WorkoutSession[]
+}
+
+model Program {
+  id               Int      @id @default(autoincrement())
+  name             String
+  split            String   @default("custom")
+  goal             String   @default("hypertrophy") // strength | hypertrophy
+  daysPerWeek      Int      @default(3)
+  periodisation    String   @default("static") // static | linear | reverse_linear | undulating
+  deloadEveryWeeks Int      @default(0) // 0 = no scheduled deload
+  isActive         Boolean  @default(false)
+  startDate        String?
+  gymProfileId     Int?
+  createdAt        DateTime @default(now())
+
+  gymProfile GymProfile?  @relation(fields: [gymProfileId], references: [id], onDelete: SetNull)
+  days       ProgramDay[]
+}
+
+model ProgramDay {
+  id        Int    @id @default(autoincrement())
+  programId Int
+  dayIndex  Int
+  name      String
+
+  program   Program           @relation(fields: [programId], references: [id], onDelete: Cascade)
+  exercises ProgramExercise[]
+  sessions  WorkoutSession[]
+
+  @@index([programId])
+}
+
+model ProgramExercise {
+  id             Int    @id @default(autoincrement())
+  programDayId   Int
+  order          Int
+  exerciseId     Int
+  sets           Int    @default(3)
+  repMin         Int    @default(8)
+  repMax         Int    @default(12)
+  targetRir      Int    @default(2)
+  restSeconds    Int    @default(120)
+  supersetGroup  Int? // exercises sharing a number on a day are supersetted
+  targetWeightKg Float? // current working weight, moved by auto-progression
+  nextNote       String @default("") // what progression decided last time
+  notes          String @default("")
+
+  day      ProgramDay @relation(fields: [programDayId], references: [id], onDelete: Cascade)
+  exercise Exercise   @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+
+  @@index([programDayId])
+}
+
+model WorkoutSession {
+  id           Int       @id @default(autoincrement())
+  date         String
+  name         String
+  programDayId Int?
+  gymProfileId Int?
+  notes        String    @default("")
+  startedAt    DateTime  @default(now())
+  finishedAt   DateTime?
+  durationMin  Int?
+  isDeload     Boolean   @default(false)
+
+  programDay ProgramDay?       @relation(fields: [programDayId], references: [id], onDelete: SetNull)
+  gymProfile GymProfile?       @relation(fields: [gymProfileId], references: [id], onDelete: SetNull)
+  exercises  SessionExercise[]
+
+  @@index([date])
+}
+
+// One exercise inside a session, with the prescription it was given that day.
+model SessionExercise {
+  id                Int    @id @default(autoincrement())
+  sessionId         Int
+  exerciseId        Int
+  order             Int
+  programExerciseId Int? // plain reference (no FK) so program edits never break history
+  sets              Int    @default(3)
+  repMin            Int    @default(8)
+  repMax            Int    @default(12)
+  targetRir         Int    @default(2)
+  restSeconds       Int    @default(120)
+  targetWeightKg    Float?
+  supersetGroup     Int?
+  notes             String @default("")
+
+  session  WorkoutSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  exercise Exercise       @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  setLogs  SetLog[]
+
+  @@index([sessionId])
+  @@index([exerciseId])
+}
+
+model SetLog {
+  id                Int    @id @default(autoincrement())
+  sessionExerciseId Int
+  setNumber         Int
+  weightKg          Float
+  reps              Int
+  rir               Int?
+  setType           String @default("normal") // normal | warmup | drop | partial | myo | failure
+  side              String @default("both") // both | left | right
+
+  sessionExercise SessionExercise @relation(fields: [sessionExerciseId], references: [id], onDelete: Cascade)
+
+  @@index([sessionExerciseId])
+}
+
+model BodyMeasurement {
+  id      Int    @id @default(autoincrement())
+  date    String
+  type    String // chest | waist | hips | arms | thighs | calves | neck | shoulders
+  valueCm Float
+
+  @@unique([date, type])
+}
+
+model ProgressPhoto {
+  id        Int      @id @default(autoincrement())
+  date      String
+  image     String // data URL, downscaled in the browser before upload
+  note      String   @default("")
+  createdAt DateTime @default(now())
+}
+
+// ───────────── Wearables ─────────────
+
+model WearableProvider {
+  id             String    @id // hume | luna | spike | apple_health | manual
+  name           String
+  status         String    @default("disconnected") // connected | disconnected | waiting
+  lastSyncAt     DateTime?
+  lastSyncStatus String    @default("")
+  credentialsRef String? // NAME of the server-side env var holding the secret, never the secret
+}
+
+// Raw payload of every import/sync, kept alongside the normalised metrics.
+model WearableRawImport {
+  id        Int      @id @default(autoincrement())
+  provider  String
+  source    String // import | api | manual
+  fileName  String   @default("")
+  payload   Json
+  createdAt DateTime @default(now())
+}
+
+model WearableMetric {
+  id       Int    @id @default(autoincrement())
+  date     String
+  provider String
+  metric   String // steps | sleepMinutes | sleepScore | sleepDeepMinutes | sleepRemMinutes | restingHr | hrv | spo2 | skinTemp | respiratoryRate | strain | activeKcal
+  value    Float
+  unit     String @default("")
+  source   String @default("import") // api | import | manual
+
+  @@unique([provider, date, metric])
+  @@index([date])
+}
+
+model ImportedWorkout {
+  id              Int    @id @default(autoincrement())
+  date            String
+  startAt         String @default("") // local timestamp from the source, used for dedupe
+  provider        String
+  type            String
+  durationMinutes Float  @default(0)
+  calories        Float?
+  avgHr           Float?
+  notes           String @default("")
+
+  @@unique([provider, startAt, type])
+  @@index([date])
+}
