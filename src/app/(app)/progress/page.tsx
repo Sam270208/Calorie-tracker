@@ -62,7 +62,8 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
   return (
     <>
       <PageHeader title="Progress" subtitle="Trends from your own logs." />
-      <Tabs tabs={TABS.map((t) => ({ href: `/progress?tab=${t}`, label: LABELS[t] }))} current={`/progress?tab=${tab}`} />
+      {/* Body holds photos, so it loads when opened rather than ahead of time. */}
+      <Tabs tabs={TABS.map((t) => ({ href: `/progress?tab=${t}`, label: LABELS[t], preload: t !== "body" }))} current={`/progress?tab=${tab}`} />
       {tab === "weight" && <WeightTab range={sp.range} />}
       {tab === "nutrition" && <NutritionTab />}
       {tab === "training" && <TrainingInsights />}

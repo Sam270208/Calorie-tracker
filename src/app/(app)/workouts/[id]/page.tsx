@@ -22,14 +22,18 @@ export default async function WorkoutPage({ params, searchParams }: { params: Pr
     include: { gymProfile: true, programDay: { include: { program: true } }, exercises: { orderBy: { order: "asc" }, select: { id: true } } },
   });
   if (!session) notFound();
-  const settings = await getSettings();
-  const exercises = (await Promise.all(session.exercises.map((e) => loadLoggerExercise(e.id)))).filter((e): e is LoggerExercise => e != null);
+  const live = !session.finishedAt || Boolean(edit);
+  const [settings, loaded, library] = await Promise.all([
+    getSettings(),
+    Promise.all(session.exercises.map((e) => loadLoggerExercise(e.id))),
+    live ? db.exercise.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, muscleGroup: true, equipment: true, pattern: true } }) : [],
+  ]);
+  const exercises = loaded.filter((e): e is LoggerExercise => e != null);
   const eyebrow = fmtDay(session.date, { weekday: "long", day: "numeric", month: "long" });
   const subtitle = [session.programDay?.program.name, session.gymProfile?.name].filter(Boolean).join(" · ") || undefined;
 
   // ── Live logger (in progress, or editing a finished workout) ──
-  if (!session.finishedAt || edit) {
-    const library = await db.exercise.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, muscleGroup: true, equipment: true, pattern: true } });
+  if (live) {
     return (
       <>
         <PageHeader eyebrow={eyebrow} title={session.name} subtitle={subtitle} />

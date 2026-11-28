@@ -3,7 +3,6 @@ import { hasAI } from "@/lib/ai/client";
 import { ImportPlan } from "./ImportPlan";
 
 export const metadata = { title: "Import my plan" };
-export const maxDuration = 120;
 
 export default function ImportProgramPage() {
   return (

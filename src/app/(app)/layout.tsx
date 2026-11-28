@@ -6,6 +6,9 @@ import { ensureSeed } from "@/lib/seed";
 import { fmtSleep, getDailyMetrics } from "@/lib/wearables/read";
 
 export const dynamic = "force-dynamic";
+// One limit for every screen (photo estimates and coach reviews need the time),
+// so the whole app runs as a single server function that stays warm together.
+export const maxDuration = 120;
 
 const GOAL_LABEL: Record<string, string> = { lose: "Losing", gain: "Gaining", maintain: "Maintaining" };
 
@@ -68,13 +71,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (!hasDatabase()) {
     return <SetupScreen message="No database is connected yet. Add a Postgres database to the Vercel project (Storage → Create → Neon Postgres), then redeploy." />;
   }
-  let data: SidebarData;
-  try {
-    data = await sidebarData();
-  } catch (e) {
+  // Not awaited: the navigation paints immediately and these details stream in.
+  const data = sidebarData().catch((e) => {
     console.error(e);
-    return <SetupScreen message="The database could not be reached or has not been migrated yet. Check DATABASE_URL and redeploy so migrations run." />;
-  }
+    return null;
+  });
   const collapsed = (await cookies()).get("ember_sidebar")?.value === "collapsed";
   return (
     <AppShell data={data} initialCollapsed={collapsed}>

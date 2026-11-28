@@ -12,7 +12,6 @@ import { syncPlan } from "@/lib/planner-data";
 import { dismissReport, movePlanned, saveCoachPrefs, skipPlanned, startPlanned, type ReportPayload } from "./actions";
 
 export const metadata = { title: "Coach" };
-export const maxDuration = 120; // a review can take a while
 
 const AREA = {
   training: { icon: Dumbbell, color: "var(--color-carbs)" },
@@ -22,9 +21,11 @@ const AREA = {
 } as const;
 
 export default async function CoachPage() {
-  const plan = await syncPlan();
+  const [plan, report] = await Promise.all([
+    syncPlan(),
+    db.coachReport.findFirst({ where: { status: { not: "dismissed" } }, orderBy: { id: "desc" } }),
+  ]);
   const { day, monday, sunday, items, missed, program, settings } = plan;
-  const report = await db.coachReport.findFirst({ where: { status: { not: "dismissed" } }, orderBy: { id: "desc" } });
   const payload = report ? (report.payload as unknown as ReportPayload) : null;
   const ai = hasAI();
   const week = rangeDays(monday, sunday);

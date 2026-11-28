@@ -34,8 +34,10 @@ export default async function WorkoutsPage({ searchParams }: { searchParams: Pro
     }),
     db.importedWorkout.findMany({ where: { date: { gte: first, lte: last } }, orderBy: [{ date: "desc" }, { startAt: "desc" }] }),
   ]);
-  const nextDayId = program ? await nextProgramDayId(program) : null;
-  const plan = program ? sessionPlan(program, day, await db.workoutSession.count({ where: { programDay: { programId: program.id } } })) : null;
+  const [nextDayId, sessionCount] = program
+    ? await Promise.all([nextProgramDayId(program), db.workoutSession.count({ where: { programDay: { programId: program.id } } })])
+    : [null, 0];
+  const plan = program ? sessionPlan(program, day, sessionCount) : null;
   const defaultGym = program?.gymProfileId ?? gyms.find((g) => g.isDefault)?.id ?? gyms[0]?.id ?? "";
 
   const gymSelect = (

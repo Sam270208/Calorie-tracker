@@ -13,6 +13,9 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     serverActions: { bodySizeLimit: "4mb" },
+    // Screens already loaded stay in the browser's memory for a few minutes, so going
+    // back and forth is instant. Saving anything clears this, so numbers are never stale.
+    staleTimes: { dynamic: 60, static: 300 },
   },
 };
 

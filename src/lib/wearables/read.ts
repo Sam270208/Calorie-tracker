@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { db } from "@/lib/db";
 
 // When several sources report the same metric for a day, prefer what I typed
@@ -6,8 +7,11 @@ export const PROVIDER_PRIORITY = ["manual", "hume", "luna", "spike", "apple_heal
 
 export type DayMetrics = Record<string, number>;
 
-/** Normalised metrics per day ("YYYY-MM-DD" → { steps, sleepMinutes, … }), one value per metric. */
-export async function getDailyMetrics(from: string, to: string): Promise<Map<string, DayMetrics>> {
+/**
+ * Normalised metrics per day ("YYYY-MM-DD" → { steps, sleepMinutes, … }), one value per metric.
+ * cache() shares one read between the cards on a page that ask for the same range.
+ */
+export const getDailyMetrics = cache(async (from: string, to: string): Promise<Map<string, DayMetrics>> => {
   const rows = await db.wearableMetric.findMany({ where: { date: { gte: from, lte: to } } });
   const rank = (p: string) => {
     const i = PROVIDER_PRIORITY.indexOf(p);
@@ -26,7 +30,7 @@ export async function getDailyMetrics(from: string, to: string): Promise<Map<str
     out.get(date)![metric] = v.value;
   }
   return out;
-}
+});
 
 export const METRIC_INFO: Record<string, { label: string; unit: string; digits: number }> = {
   steps: { label: "Steps", unit: "steps", digits: 0 },

@@ -262,7 +262,8 @@ export function Ring({
 }
 
 /** Link-based segmented control for switching between sub-pages. */
-export function Tabs({ tabs, current }: { tabs: { href: string; label: string }[]; current: string }) {
+/** Tabs are preloaded so switching is instant; pass `preload: false` for a tab that is heavy to fetch. */
+export function Tabs({ tabs, current }: { tabs: { href: string; label: string; preload?: boolean }[]; current: string }) {
   return (
     <nav className="scroll-thin -mx-4 mb-6 overflow-x-auto px-4 sm:mx-0 sm:px-0" aria-label="Sections">
       <div className="inline-flex gap-0.5 rounded-full bg-raised p-1">
@@ -270,6 +271,7 @@ export function Tabs({ tabs, current }: { tabs: { href: string; label: string }[
           <Link
             key={t.href}
             href={t.href}
+            prefetch={t.preload === false ? null : true}
             aria-current={t.href === current ? "page" : undefined}
             className={cx(
               "flex h-9 items-center whitespace-nowrap rounded-full px-4 text-[14px] font-medium transition",
