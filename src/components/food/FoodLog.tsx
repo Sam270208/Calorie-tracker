@@ -5,7 +5,7 @@ import { useMemo, useState, useTransition } from "react";
 import { ChevronLeft, ChevronRight, Copy, MoreHorizontal, Plus, Search, Trash2, X } from "lucide-react";
 import { copyEntries, deleteEntry, logItems, logRecipe, logWeight, saveMealAsRecipe, updateEntry } from "@/app/(app)/food/actions";
 import { Segmented, Sheet } from "@/components/client";
-import { Bar, Button, Card, Input, cx, fmt } from "@/components/ui";
+import { Bar, Button, Input, Ring, cx, fmt } from "@/components/ui";
 import { addDays, relativeDay } from "@/lib/dates";
 import type { Targets } from "@/lib/nutrition";
 import { FoodForm, type FoodRow } from "./FoodForm";
@@ -34,6 +34,7 @@ export function FoodLog({
   recents,
   targets,
   weight,
+  week,
 }: {
   date: string;
   today: string;
@@ -43,6 +44,7 @@ export function FoodLog({
   recents: { foodId: number; grams: number }[];
   targets: Targets;
   weight: number | null;
+  week: { date: string; label: string; num: number; logged: boolean }[];
 }) {
   const [pending, start] = useTransition();
   const [plateMeal, setPlateMeal] = useState<string | null>(null);
@@ -55,37 +57,68 @@ export function FoodLog({
     setTimeout(() => setToast(null), 2500);
   };
 
+  const left = targets.calories - total.kcal;
+
   return (
-    <div className="space-y-4">
-      {/* Date navigation */}
-      <div className="flex items-center justify-between gap-2">
-        <Link href={`/food?date=${addDays(date, -1)}`} aria-label="Previous day" className="rounded-xl p-2.5 text-muted hover:bg-white/10 hover:text-fg">
-          <ChevronLeft size={20} />
-        </Link>
-        <div className="text-center">
-          <div className="text-lg font-semibold">{relativeDay(date)}</div>
-          {date !== today && (
-            <Link href="/food" className="text-xs text-accent-soft hover:underline">
-              Jump to today
+    <div className="space-y-3 sm:space-y-4">
+      {/* Week strip */}
+      <div>
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h1 className="text-[28px] font-bold leading-tight tracking-[-0.025em]">{relativeDay(date)}</h1>
+            {date !== today && (
+              <Link href="/food" className="text-[13px] font-medium text-accent-soft hover:underline">
+                Back to today
+              </Link>
+            )}
+          </div>
+          <div className="flex items-center">
+            <Link href={`/food?date=${addDays(date, -7)}`} aria-label="Previous week" className="grid h-10 w-10 place-items-center rounded-full text-muted hover:bg-white/8 hover:text-fg">
+              <ChevronLeft size={20} />
             </Link>
-          )}
+            <Link href={`/food?date=${addDays(date, 7)}`} aria-label="Next week" className="grid h-10 w-10 place-items-center rounded-full text-muted hover:bg-white/8 hover:text-fg">
+              <ChevronRight size={20} />
+            </Link>
+          </div>
         </div>
-        <Link href={`/food?date=${addDays(date, 1)}`} aria-label="Next day" className="rounded-xl p-2.5 text-muted hover:bg-white/10 hover:text-fg">
-          <ChevronRight size={20} />
-        </Link>
+        <nav aria-label="Days this week" className="grid grid-cols-7 gap-1.5">
+          {week.map((d) => {
+            const selected = d.date === date;
+            return (
+              <Link
+                key={d.date}
+                href={`/food?date=${d.date}`}
+                aria-current={selected ? "date" : undefined}
+                aria-label={relativeDay(d.date)}
+                className={cx(
+                  "flex h-[60px] flex-col items-center justify-center rounded-2xl transition-colors",
+                  selected ? "bg-accent text-[#1c1100]" : "bg-surface text-fg hover:bg-raised",
+                )}
+              >
+                <span className={cx("text-[11px] font-semibold", selected ? "opacity-70" : d.date === today ? "text-accent-soft" : "text-faint")}>{d.label}</span>
+                <span className="num text-[17px] font-semibold leading-tight">{d.num}</span>
+                <span className={cx("mt-0.5 h-1 w-1 rounded-full", d.logged ? (selected ? "bg-[#1c1100]/60" : "bg-accent") : "bg-transparent")} />
+              </Link>
+            );
+          })}
+        </nav>
       </div>
 
       {/* Day summary */}
-      <Card>
-        <div className="flex items-baseline justify-between">
-          <div>
-            <span className="text-3xl font-semibold tabular-nums">{fmt(total.kcal)}</span>
-            <span className="ml-1.5 text-sm text-muted">of {fmt(targets.calories)} kcal</span>
+      <section className="card p-5">
+        <div className="flex items-center gap-4">
+          <Ring value={total.kcal} max={targets.calories} size={68} stroke={8} />
+          <div className="min-w-0 flex-1">
+            <div className="num text-[30px] font-semibold leading-none">
+              {fmt(total.kcal)}
+              <span className="ml-1.5 font-sans text-[13px] font-medium tracking-normal text-muted">of {fmt(targets.calories)} kcal</span>
+            </div>
+            <div className="num mt-1.5 text-[13px] text-muted">
+              {fmt(Math.abs(left))} kcal {left < 0 ? "over target" : "left"}
+            </div>
           </div>
-          <span className="text-sm tabular-nums text-muted">{fmt(Math.abs(targets.calories - total.kcal))} {total.kcal > targets.calories ? "over" : "left"}</span>
         </div>
-        <Bar value={total.kcal} max={targets.calories} className="mt-3" />
-        <div className="mt-4 grid grid-cols-3 gap-3 text-xs">
+        <div className="mt-5 grid grid-cols-3 gap-4">
           {(
             [
               ["Protein", total.protein, targets.protein, "var(--color-protein)"],
@@ -93,22 +126,70 @@ export function FoodLog({
               ["Fat", total.fat, targets.fat, "var(--color-fat)"],
             ] as const
           ).map(([label, v, t, color]) => (
-            <div key={label}>
-              <div className="mb-1 flex justify-between text-muted">
-                <span>{label}</span>
-                <span className="tabular-nums text-fg">
-                  {fmt(v)}
-                  <span className="text-faint"> / {t} g</span>
-                </span>
+            <div key={label} className="min-w-0">
+              <div className="text-[12px] font-semibold" style={{ color }}>
+                {label}
               </div>
-              <Bar value={v} max={t} color={color} className="h-1.5" />
+              <div className="num mb-2 mt-0.5 text-[17px] font-semibold leading-tight">
+                {fmt(v)}
+                <span className="font-sans text-[12px] font-normal tracking-normal text-faint"> / {t} g</span>
+              </div>
+              <Bar value={v} max={t} color={color} />
             </div>
           ))}
         </div>
-      </Card>
+      </section>
+
+      {/* Meals */}
+      {MEALS.map((meal) => {
+        const rows = entries.filter((e) => e.meal === meal.id);
+        const t = sum(rows);
+        return (
+          <section key={meal.id} className="card overflow-hidden">
+            <div className="flex items-center gap-1 py-2.5 pl-5 pr-2.5">
+              <div className="min-w-0 flex-1">
+                <h2 className="text-[17px] font-semibold tracking-[-0.01em]">{meal.label}</h2>
+                {rows.length > 0 && (
+                  <p className="num mt-0.5 text-[12px] text-faint">
+                    P {fmt(t.protein)} · C {fmt(t.carbs)} · F {fmt(t.fat)}
+                  </p>
+                )}
+              </div>
+              {rows.length > 0 && <span className="num mr-1 text-[17px] font-semibold">{fmt(t.kcal)}</span>}
+              <button onClick={() => setMenuMeal(meal.id)} aria-label={`${meal.label} options`} className="grid h-11 w-9 place-items-center rounded-full text-faint transition hover:bg-white/8 hover:text-fg">
+                <MoreHorizontal size={20} />
+              </button>
+              <button
+                onClick={() => setPlateMeal(meal.id)}
+                aria-label={`Add food to ${meal.label}`}
+                className="grid h-10 w-10 place-items-center rounded-full bg-accent/15 text-accent-soft transition hover:bg-accent/25 active:scale-95"
+              >
+                <Plus size={20} strokeWidth={2.4} />
+              </button>
+            </div>
+            {rows.length > 0 && (
+              <ul className="border-t border-line">
+                {rows.map((e, i) => (
+                  <li key={e.id}>
+                    <button onClick={() => setEditing(e)} className="flex min-h-[52px] w-full items-center gap-3 pl-5 pr-5 text-left transition hover:bg-white/4">
+                      <span className={cx("flex min-w-0 flex-1 items-center gap-3 self-stretch py-2.5", i > 0 && "border-t border-line")}>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[15px]">{e.name}</span>
+                          <span className="num block text-[12px] text-faint">{fmt(e.grams)} g</span>
+                        </span>
+                        <span className="num text-[15px] text-muted">{fmt(e.kcal)}</span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        );
+      })}
 
       {/* Weight + copy day */}
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
         <WeightInput key={`${date}-${weight}`} date={date} weight={weight} />
         <Button
           disabled={pending}
@@ -118,58 +199,11 @@ export function FoodLog({
               say(n ? `Copied ${n} items from the day before` : "Nothing was logged the day before");
             })
           }
-          className="h-full min-h-12"
+          className="!h-[60px] !rounded-[22px] border border-line !bg-surface hover:!bg-raised"
         >
-          <Copy size={16} /> Copy the day before
+          <Copy size={16} aria-hidden /> Copy the day before
         </Button>
       </div>
-
-      {/* Meals */}
-      {MEALS.map((meal) => {
-        const rows = entries.filter((e) => e.meal === meal.id);
-        const t = sum(rows);
-        return (
-          <Card key={meal.id} className="!p-0">
-            <div className="flex items-center gap-2 px-4 py-3">
-              <div className="min-w-0 flex-1">
-                <h2 className="font-medium">{meal.label}</h2>
-                {rows.length > 0 && (
-                  <p className="text-xs tabular-nums text-muted">
-                    {fmt(t.kcal)} kcal · P {fmt(t.protein)} · C {fmt(t.carbs)} · F {fmt(t.fat)}
-                  </p>
-                )}
-              </div>
-              <button onClick={() => setMenuMeal(meal.id)} aria-label={`${meal.label} options`} className="rounded-xl p-2.5 text-muted hover:bg-white/10 hover:text-fg">
-                <MoreHorizontal size={20} />
-              </button>
-              <button
-                onClick={() => setPlateMeal(meal.id)}
-                aria-label={`Add food to ${meal.label}`}
-                className="grid h-10 w-10 place-items-center rounded-xl bg-accent/15 text-accent-soft transition hover:bg-accent/25"
-              >
-                <Plus size={20} />
-              </button>
-            </div>
-            {rows.length > 0 && (
-              <ul className="divide-y divide-white/6 border-t border-white/6">
-                {rows.map((e) => (
-                  <li key={e.id}>
-                    <button onClick={() => setEditing(e)} className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition hover:bg-white/5">
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm">{e.name}</span>
-                        <span className="block text-xs tabular-nums text-faint">
-                          {fmt(e.grams)} g · P {fmt(e.protein)} · C {fmt(e.carbs)} · F {fmt(e.fat)}
-                        </span>
-                      </span>
-                      <span className="text-sm tabular-nums text-muted">{fmt(e.kcal)}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
-        );
-      })}
 
       {plateMeal && (
         <Plate
@@ -203,7 +237,7 @@ export function FoodLog({
       {editing && <EditEntry entry={editing} onClose={() => setEditing(null)} />}
 
       {toast && (
-        <div role="status" className="glass fixed bottom-6 left-1/2 z-[60] -translate-x-1/2 rounded-full px-4 py-2 text-sm">
+        <div role="status" className="glass animate-sheet fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] left-1/2 z-[80] -translate-x-1/2 whitespace-nowrap rounded-full px-4 py-2.5 text-[14px] font-medium lg:bottom-8">
           {toast}
         </div>
       )}
@@ -211,7 +245,7 @@ export function FoodLog({
   );
 }
 
-export function WeightInput({ date, weight }: { date: string; weight: number | null }) {
+export function WeightInput({ date, weight, bare }: { date: string; weight: number | null; bare?: boolean }) {
   const [value, setValue] = useState(weight != null ? String(weight) : "");
   const [pending, start] = useTransition();
   const [saved, setSaved] = useState(false);
@@ -228,14 +262,23 @@ export function WeightInput({ date, weight }: { date: string; weight: number | n
         e.preventDefault();
         save();
       }}
-      className="card flex items-center gap-3 px-4 py-2"
+      className={cx("flex items-center gap-2.5", !bare && "card py-2.5 pl-5 pr-2.5")}
     >
-      <label htmlFor={`weight-${date}`} className="flex-1 text-sm text-muted">
+      <label htmlFor={`weight-${date}`} className="min-w-0 flex-1 truncate text-[15px] font-medium">
         Morning weight
       </label>
-      <Input id={`weight-${date}`} inputMode="decimal" placeholder="0.0" value={value} onChange={(e) => setValue(e.target.value)} className="!w-24 text-right tabular-nums" />
-      <span className="text-sm text-muted">kg</span>
-      <Button type="submit" size="sm" variant={dirty ? "primary" : "soft"} disabled={pending || !dirty}>
+      <div className="flex h-10 items-center rounded-xl bg-raised pr-3 transition focus-within:ring-1 focus-within:ring-accent/70">
+        <input
+          id={`weight-${date}`}
+          inputMode="decimal"
+          placeholder="0.0"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          className="num h-full w-[4.5rem] bg-transparent pl-3 pr-1.5 text-right text-[17px] font-semibold placeholder:text-faint focus:outline-none"
+        />
+        <span className="text-[13px] text-muted">kg</span>
+      </div>
+      <Button type="submit" size="sm" variant={dirty ? "primary" : "soft"} disabled={pending || !dirty} className="!h-10 min-w-[4.25rem]">
         {pending ? "…" : saved ? "Saved" : "Save"}
       </Button>
     </form>
@@ -417,7 +460,7 @@ function Plate({
 
         {tab === "foods" && (
           <>
-            <label className="flex items-center gap-2 rounded-xl border border-line bg-white/5 px-3 py-2.5 focus-within:border-accent/50">
+            <label className="flex h-11 items-center gap-2.5 rounded-xl bg-raised px-3.5 transition focus-within:ring-1 focus-within:ring-accent/70">
               <Search size={16} className="text-muted" aria-hidden />
               <span className="sr-only">Search my foods</span>
               <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search my foods" autoFocus className="w-full bg-transparent placeholder:text-faint focus:outline-none" />
@@ -430,15 +473,15 @@ function Plate({
                     <button
                       onClick={() => add(f)}
                       disabled={on}
-                      className={cx("flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition", on ? "opacity-45" : "hover:bg-white/8")}
+                      className={cx("flex min-h-[52px] w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition", on ? "opacity-40" : "hover:bg-white/6")}
                     >
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm">{f.name}</span>
+                        <span className="block truncate text-[15px]">{f.name}</span>
                         <span className="block text-xs tabular-nums text-faint">
                           {fmt(f.kcal)} kcal · P {fmt(f.protein)} · C {fmt(f.carbs)} · F {fmt(f.fat)} per 100 g
                         </span>
                       </span>
-                      <Plus size={18} className="text-accent-soft" aria-hidden />
+                      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-accent/15 text-accent-soft"><Plus size={16} strokeWidth={2.6} aria-hidden /></span>
                     </button>
                   </li>
                 );
@@ -458,7 +501,7 @@ function Plate({
         {tab === "recipes" && (
           <ul className="scroll-thin -mx-1 max-h-[40dvh] overflow-y-auto">
             {recipes.map((r) => (
-              <li key={r.id} className="flex items-center gap-2 rounded-xl px-3 py-2.5 hover:bg-white/5">
+              <li key={r.id} className="flex min-h-[56px] items-center gap-2 rounded-xl px-3 py-2">
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm">{r.name}</span>
                   <span className="block text-xs tabular-nums text-faint">
@@ -509,9 +552,9 @@ function Plate({
         )}
 
         {/* Plate */}
-        {plate.length > 0 && (
-          <div className="rounded-2xl border border-accent/25 bg-accent/5 p-3">
-            <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-accent-soft">Plate</div>
+        {tab !== "new" && plate.length > 0 && (
+          <div className="rounded-2xl bg-accent/10 p-3.5">
+            <div className="mb-2.5 text-[13px] font-semibold text-accent-soft">On your plate</div>
             <ul className="space-y-2">
               {plate.map((i, idx) => {
                 const f = byId.get(i.foodId);
@@ -523,14 +566,14 @@ function Plate({
                       <span className="block truncate text-sm">{f.name}</span>
                       <span className="block text-xs tabular-nums text-faint">{fmt((f.kcal * gramsOf(i)) / 100)} kcal</span>
                     </span>
-                    <Input inputMode="decimal" value={i.amount} onChange={(e) => update({ amount: e.target.value })} onFocus={(e) => e.target.select()} className="!w-20 !py-2 text-right tabular-nums" aria-label={`Amount of ${f.name}`} />
+                    <Input inputMode="decimal" value={i.amount} onChange={(e) => update({ amount: e.target.value })} onFocus={(e) => e.target.select()} className="!h-10 !w-20 !bg-white/8 text-right tabular-nums" aria-label={`Amount of ${f.name}`} />
                     {f.servingGrams ? (
                       <button
                         type="button"
                         onClick={() =>
                           update(i.unit === "g" ? { unit: "serving", amount: String(Math.round((p(i.amount) / f.servingGrams!) * 100) / 100) } : { unit: "g", amount: String(Math.round(p(i.amount) * f.servingGrams!)) })
                         }
-                        className="w-16 truncate rounded-lg border border-line px-2 py-2 text-xs text-muted hover:text-fg"
+                        className="h-10 w-16 truncate rounded-xl bg-white/8 px-2 text-xs font-medium text-muted hover:text-fg"
                         aria-label="Switch between grams and servings"
                       >
                         {i.unit === "g" ? "g" : (f.servingLabel ?? "serve")}
@@ -548,20 +591,22 @@ function Plate({
           </div>
         )}
 
-        <Button
-          variant="primary"
-          size="lg"
-          className="w-full"
-          disabled={pending || plate.length === 0}
-          onClick={() =>
-            start(async () => {
-              await logItems(date, meal, plate.map((i) => ({ foodId: i.foodId, grams: gramsOf(i) })));
-              onLogged(`Logged ${plate.length} ${plate.length === 1 ? "item" : "items"} to ${label.toLowerCase()}`);
-            })
-          }
-        >
-          {plate.length === 0 ? "Tap foods to build your plate" : pending ? "Logging…" : `Log ${plate.length} ${plate.length === 1 ? "item" : "items"} · ${fmt(plateKcal)} kcal`}
-        </Button>
+        {tab !== "new" && (
+          <Button
+            variant="primary"
+            size="lg"
+            className="w-full"
+            disabled={pending || plate.length === 0}
+            onClick={() =>
+              start(async () => {
+                await logItems(date, meal, plate.map((i) => ({ foodId: i.foodId, grams: gramsOf(i) })));
+                onLogged(`Logged ${plate.length} ${plate.length === 1 ? "item" : "items"} to ${label.toLowerCase()}`);
+              })
+            }
+          >
+            {plate.length === 0 ? "Tap foods to build your plate" : pending ? "Logging…" : `Log ${plate.length} ${plate.length === 1 ? "item" : "items"} · ${fmt(plateKcal)} kcal`}
+          </Button>
+        )}
       </div>
     </Sheet>
   );

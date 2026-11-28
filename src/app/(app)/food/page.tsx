@@ -3,8 +3,8 @@ import { FOOD_TABS } from "@/components/food/tabs";
 import { Card, Tabs } from "@/components/ui";
 import { ManualMetrics } from "@/components/wearables/ManualMetrics";
 import { db } from "@/lib/db";
-import { isDay, today } from "@/lib/dates";
-import { getNutritionState } from "@/lib/nutrition-data";
+import { addDays, fmtDay, isDay, rangeDays, today, weekStart } from "@/lib/dates";
+import { getDayTotals, getNutritionState } from "@/lib/nutrition-data";
 import { getDailyMetrics } from "@/lib/wearables/read";
 
 export const metadata = { title: "Food Log" };
@@ -14,7 +14,9 @@ export default async function FoodPage({ searchParams }: { searchParams: Promise
   const now = today();
   const date = isDay(q) ? q : now;
 
-  const [entries, foods, recipes, recentRows, weight, state, metrics, manual] = await Promise.all([
+  const monday = weekStart(date);
+  const [weekTotals, entries, foods, recipes, recentRows, weight, state, metrics, manual] = await Promise.all([
+    getDayTotals(monday, addDays(monday, 6)),
     db.foodLogEntry.findMany({ where: { date }, orderBy: { id: "asc" } }),
     db.food.findMany({ orderBy: { name: "asc" } }),
     db.recipe.findMany({ include: { items: { include: { food: true } } }, orderBy: { name: "asc" } }),
@@ -55,8 +57,14 @@ export default async function FoodPage({ searchParams }: { searchParams: Promise
         recents={recents}
         targets={state.targets}
         weight={weight?.weightKg ?? null}
+        week={rangeDays(monday, addDays(monday, 6)).map((d) => ({
+          date: d,
+          label: fmtDay(d, { weekday: "short" }),
+          num: Number(d.slice(8)),
+          logged: (weekTotals.get(d)?.kcal ?? 0) > 0,
+        }))}
       />
-      <Card title="Sleep, recovery and steps for this day" className="mt-4">
+      <Card title="Sleep, recovery and steps" className="mt-3 sm:mt-4">
         <ManualMetrics key={date} date={date} values={values} />
       </Card>
     </>

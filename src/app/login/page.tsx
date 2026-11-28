@@ -7,14 +7,12 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const { next } = await searchParams;
   return (
     <main className="flex min-h-dvh items-center justify-center p-4">
-      <div className="glass w-full max-w-sm rounded-3xl p-7">
-        <div className="flex items-center gap-3">
-          <Logo />
-          <div>
-            <h1 className="text-xl font-semibold">Ember</h1>
-            <p className="text-sm text-muted">Nutrition and training, in one place.</p>
-          </div>
+      <div className="w-full max-w-[340px] text-center">
+        <div className="mx-auto w-fit">
+          <Logo size={64} />
         </div>
+        <h1 className="mt-6 text-[34px] font-bold leading-none tracking-[-0.03em]">Ember</h1>
+        <p className="mt-2 text-[15px] text-muted">Nutrition and training, in one place.</p>
         <LoginForm next={next ?? "/"} />
       </div>
     </main>

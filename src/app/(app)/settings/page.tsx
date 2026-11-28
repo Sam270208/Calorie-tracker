@@ -15,9 +15,9 @@ export default async function SettingsPage() {
   return (
     <>
       <PageHeader title="Settings" subtitle={s.onboarded ? "Your details, goal and training defaults." : "Start here: your details set your first calorie and macro targets."} />
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid items-start gap-3 sm:gap-4 lg:grid-cols-2">
         <Card title="Profile and goal">
-          <form action={saveProfile} className="grid grid-cols-2 gap-3">
+          <form action={saveProfile} className="grid grid-cols-2 gap-x-3 gap-y-4">
             <Field label="Name" className="col-span-2">
               <Input name="name" defaultValue={s.name} placeholder="Your name" autoComplete="name" />
             </Field>
@@ -73,8 +73,8 @@ export default async function SettingsPage() {
               <Input name="proteinPerKg" inputMode="decimal" defaultValue={s.proteinPerKg} />
             </Field>
             {s.onboarded && (
-              <label className="col-span-2 flex items-center gap-2 text-sm text-muted">
-                <input type="checkbox" name="recalculate" className="h-4 w-4 accent-amber-400" />
+              <label className="col-span-2 flex min-h-11 items-center gap-3 text-[15px]">
+                <input type="checkbox" name="recalculate" className="h-5 w-5" />
                 Recalculate my calorie and macro targets now
               </label>
             )}
@@ -85,9 +85,9 @@ export default async function SettingsPage() {
           </form>
         </Card>
 
-        <div className="space-y-4">
+        <div className="space-y-3 sm:space-y-4">
           <Card title="Training defaults">
-            <form action={saveTraining} className="grid grid-cols-2 gap-3">
+            <form action={saveTraining} className="grid grid-cols-2 gap-x-3 gap-y-4">
               <Field label="Upper-body step (kg)">
                 <Input name="incUpperKg" inputMode="decimal" defaultValue={s.incUpperKg} />
               </Field>
@@ -111,7 +111,7 @@ export default async function SettingsPage() {
               </Field>
               <div className="col-span-2 flex flex-wrap items-center gap-3">
                 <Submit variant="soft">Save training defaults</Submit>
-                <Link href="/programs/gyms" className="text-sm text-accent-soft hover:underline">
+                <Link href="/programs/gyms" className="text-[14px] font-medium text-accent-soft hover:underline">
                   Manage gym profiles
                 </Link>
               </div>
@@ -119,7 +119,7 @@ export default async function SettingsPage() {
           </Card>
 
           <Card title="Your data">
-            <p className="mb-3 text-sm text-muted">Everything in the app is yours. Download it any time, or restore from a backup.</p>
+            <p className="mb-4 text-[14px] text-muted">Everything in the app is yours. Download it any time.</p>
             <div className="flex flex-wrap gap-2">
               <a href="/api/export?format=json" className={btn({ variant: "primary" })}>
                 Download everything (JSON)
