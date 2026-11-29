@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { ChevronLeft, ChevronRight, Copy, MoreHorizontal, Plus, Search, Trash2, X } from "lucide-react";
-import { copyEntries, deleteEntry, logItems, logRecipe, logWeight, saveMealAsRecipe, updateEntry } from "@/app/(app)/food/actions";
+import { copyEntries, deleteEntry, logItems, logRecipe, saveMealAsRecipe, updateEntry } from "@/app/(app)/food/actions";
 import { Segmented, Sheet } from "@/components/client";
 import { Bar, Button, Input, Ring, cx, fmt } from "@/components/ui";
 import { addDays, relativeDay } from "@/lib/dates";
 import type { Targets } from "@/lib/nutrition";
 import { FoodForm, type FoodRow } from "./FoodForm";
+import { WeightInput } from "./WeightInput";
 import { SnapMeal } from "./SnapMeal";
 
 type Entry = { id: number; meal: string; name: string; grams: number; kcal: number; protein: number; carbs: number; fat: number; foodId: number | null; source: string; eatenAt: string | null };
@@ -253,46 +254,6 @@ export function FoodLog({
         </div>
       )}
     </div>
-  );
-}
-
-export function WeightInput({ date, weight, bare }: { date: string; weight: number | null; bare?: boolean }) {
-  const [value, setValue] = useState(weight != null ? String(weight) : "");
-  const [pending, start] = useTransition();
-  const [saved, setSaved] = useState(false);
-  const dirty = value.trim() !== (weight != null ? String(weight) : "");
-  const save = () =>
-    start(async () => {
-      await logWeight(date, p(value) || null);
-      setSaved(true);
-      setTimeout(() => setSaved(false), 2000);
-    });
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        save();
-      }}
-      className={cx("flex items-center gap-2.5", !bare && "card py-2.5 pl-4 pr-2.5 sm:pl-5")}
-    >
-      <label htmlFor={`weight-${date}`} className="min-w-0 flex-1 truncate text-[15px] font-medium">
-        Morning weight
-      </label>
-      <div className="flex h-10 items-center rounded-xl bg-raised pr-3 transition focus-within:ring-1 focus-within:ring-accent/70">
-        <input
-          id={`weight-${date}`}
-          inputMode="decimal"
-          placeholder="0.0"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          className="num h-full w-[4.5rem] bg-transparent pl-3 pr-1.5 text-right text-[17px] font-semibold placeholder:text-faint focus:outline-none"
-        />
-        <span className="text-[13px] text-muted">kg</span>
-      </div>
-      <Button type="submit" size="sm" variant={dirty ? "primary" : "soft"} disabled={pending || !dirty} className="!h-10 min-w-[4.25rem]">
-        {pending ? "…" : saved ? "Saved" : "Save"}
-      </Button>
-    </form>
   );
 }
 

@@ -1,7 +1,7 @@
 "use client";
 
 // Interactive shared pieces: segmented control, sheet, submit button.
-import { useEffect, type ReactNode } from "react";
+import { useEffect, type ComponentProps, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { X } from "lucide-react";
 import { btn, cx } from "./ui";
@@ -96,6 +96,16 @@ export function Submit({
   return (
     <button type="submit" disabled={pending} className={btn({ variant, size }, className)}>
       {pending ? (pendingText ?? "Saving…") : children}
+    </button>
+  );
+}
+
+/** A whole row that submits its form: dims while the action runs. */
+export function RowSubmit({ className, children, ...props }: ComponentProps<"button">) {
+  const { pending } = useFormStatus();
+  return (
+    <button type="submit" disabled={pending} className={cx(className, pending && "opacity-50")} {...props}>
+      {children}
     </button>
   );
 }

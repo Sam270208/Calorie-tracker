@@ -22,7 +22,7 @@ const STATUS: Record<string, { label: string; tone: "accent" | "neutral" | "cool
 
 const fmtWhen = (d: Date) => new Intl.DateTimeFormat("en-AU", { timeZone: TZ, day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(d);
 
-export default async function DevicesPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
+export default async function DevicesPage({ searchParams }: { searchParams: Promise<{ date?: string; log?: string }> }) {
   const sp = await searchParams;
   const now = today();
   const date = isDay(sp.date) && sp.date <= now ? sp.date : now;
@@ -123,7 +123,7 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
                 : "Readiness appears once this day has sleep, HRV or resting HR. It averages sleep against 8 hours with HRV and resting HR against your own 28-day baseline."}
             </p>
           </details>
-          <details className="group border-t border-line">
+          <details id="by-hand" open={sp.log === "sleep"} className="group scroll-mt-6 border-t border-line">
             <summary className={disclosure}>
               Enter by hand for {fmtDay(date)}
               <ChevronDown size={15} aria-hidden className="transition-transform group-open:rotate-180" />
