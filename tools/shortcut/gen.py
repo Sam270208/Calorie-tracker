@@ -119,19 +119,19 @@ def block(key, health_type, days, props):
     return acts, fields
 
 
-V, D, E, S = ("Value", "v"), ("Start Date", "d"), ("End Date", "e"), ("Source", "s")
+V, D, E, S, U = ("Value", "v"), ("Start Date", "d"), ("End Date", "e"), ("Source", "s"), ("Unit", "u")
 # (key, Find Health Samples label, days back, details).
-# The CORE labels were seen in real iOS exports; the EXTRA labels are the names iOS shows but are not confirmed.
+# Every label here has run on a real iPhone. "Oxygen Saturation" did not work
+# as a label for blood oxygen, so that reading is left out.
 CORE = [
     ("steps", "Steps", 2, [V, D, S]),
-    ("sleep", "Sleep", 2, [V, D, E, S]),
-    ("active", "Active Calories", 2, [V, D, S]),
+    ("sleep", "Sleep", 2, [V, D, E]),
+    ("active", "Active Calories", 2, [V, D, S, U]),
 ]
 EXTRA = [
     ("rhr", "Resting Heart Rate", 2, [V, D]),
-    ("weight", "Weight", 14, [V, D]),
+    ("weight", "Weight", 14, [V, D, U]),
     ("hrv", "Heart Rate Variability", 2, [V, D]),
-    ("spo2", "Oxygen Saturation", 2, [V, D]),
 ]
 
 

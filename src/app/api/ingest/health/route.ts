@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { authToken, safeEqual } from "@/lib/auth";
 import { db, hasDatabase } from "@/lib/db";
-import { today } from "@/lib/dates";
-import { isHealthAutoExport, isShortcutSamples, parseHealthAutoExport, parseIngest, parseShortcutSamples } from "@/lib/wearables/ingest";
+import { addDays, today } from "@/lib/dates";
+import { SHORTCUT_PARSER, isHealthAutoExport, isShortcutSamples, parseHealthAutoExport, parseIngest, parseShortcutSamples } from "@/lib/wearables/ingest";
 import { fmtSleep } from "@/lib/wearables/read";
 import { writeImport } from "@/lib/wearables/store";
 
@@ -43,6 +43,17 @@ export async function POST(request: Request) {
     const day = today();
     const parsed = parseShortcutSamples(body, day);
     const part = String(body.part ?? "core").slice(0, 20);
+    const fileName = `Sync to Ember (${part})`;
+
+    // The reading rules changed since this part last synced: clear what the old
+    // rules saved for the past week, so corrected numbers are not held back.
+    const last = await db.wearableRawImport.findFirst({ where: { fileName }, orderBy: { id: "desc" }, select: { payload: true } });
+    const lastParser = Number((last?.payload as { _parser?: unknown } | null)?._parser ?? 1);
+    if (last && lastParser < SHORTCUT_PARSER && part === "core") {
+      await db.wearableMetric.deleteMany({
+        where: { provider: parsed.provider, source: "api", date: { gte: addDays(day, -7) }, metric: { in: ["sleepMinutes", "sleepDeepMinutes", "sleepRemMinutes", "activeKcal"] } },
+      });
+    }
 
     // Drop any running total that is lower than what is already saved for that day.
     const existing = await db.wearableMetric.findMany({ where: { provider: parsed.provider, date: { in: parsed.days }, metric: { in: [...ONLY_GROWS] } } });
@@ -53,8 +64,7 @@ export async function POST(request: Request) {
     await writeImport({ source: "api", metrics, weights: parsed.weights });
 
     // One small receipt per part, with the raw text trimmed, so a misread can be diagnosed later.
-    const fileName = `Sync to Ember (${part})`;
-    const trimmed = Object.fromEntries(Object.entries(body).map(([k, v]) => [k, String(v ?? "").slice(0, 1500)]));
+    const trimmed = { ...Object.fromEntries(Object.entries(body).map(([k, v]) => [k, String(v ?? "").slice(0, 1500)])), _parser: SHORTCUT_PARSER };
     await db.$transaction([
       db.wearableRawImport.deleteMany({ where: { fileName } }),
       db.wearableRawImport.create({ data: { provider: parsed.provider, source: "api", fileName, payload: trimmed } }),
