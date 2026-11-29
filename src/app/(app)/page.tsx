@@ -1,14 +1,21 @@
 import Link from "next/link";
-import { Activity, CalendarCheck, ChevronRight, Dumbbell, Flame, Footprints, Moon, Scale, Sparkles, Target } from "lucide-react";
-import { LineChart } from "@/components/charts";
+import { Activity, ChevronRight, Flame, HeartPulse, Moon, Scale, Sparkles } from "lucide-react";
+import { ActivityCard } from "@/components/dashboard/ActivityRings";
 import { Customise } from "@/components/dashboard/Customise";
+import { HeartChart } from "@/components/dashboard/HeartChart";
 import { MorningCheck } from "@/components/dashboard/MorningCheck";
+import { SleepCard } from "@/components/dashboard/SleepCard";
+import { StatCard } from "@/components/dashboard/StatCard";
 import { TodayCard } from "@/components/dashboard/TodayCard";
-import { WeightInput } from "@/components/food/FoodLog";
-import { Figure, LinkButton, PageHeader, SectionTitle, Tile, cx, fmt } from "@/components/ui";
+import { TrendChart } from "@/components/dashboard/TrendChart";
+import { WeekAgenda } from "@/components/dashboard/WeekAgenda";
+import { GoalRings, WeekBars, type Goal } from "@/components/dashboard/WeekTiles";
+import { WeightInput } from "@/components/food/WeightInput";
+import { Figure, PageHeader, SectionTitle, Tile, fmt } from "@/components/ui";
 import { hasAI } from "@/lib/ai/client";
 import { db } from "@/lib/db";
-import { addDays, fmtDay, rangeDays, today, weekStart } from "@/lib/dates";
+import { addDays, fmtDay, nowTime, rangeDays, today, weekStart } from "@/lib/dates";
+import { estimateTdee, trendOn } from "@/lib/nutrition";
 import { getNutritionState } from "@/lib/nutrition-data";
 import { syncPlan } from "@/lib/planner-data";
 import { getMorningCheck } from "@/lib/readiness-check";
@@ -21,7 +28,6 @@ const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${fmt(Math.abs
 // Category colours, used the same way on every screen.
 const NUTRITION = "var(--color-accent-soft)";
 const BODY = "var(--color-protein)";
-const TRAINING = "var(--color-carbs)";
 const RECOVERY = "var(--color-sleep)";
 
 /** One-line prompt at the top of the screen. The whole strip is the button. */
@@ -45,7 +51,7 @@ export default async function Dashboard() {
     syncPlan(day),
     getMorningCheck(day),
     db.coachReport.findFirst({ where: { status: { not: "dismissed" } }, orderBy: { id: "desc" }, select: { headline: true, status: true } }),
-    getDailyMetrics(addDays(day, -28), day),
+    getDailyMetrics(addDays(day, -30), day),
     db.workoutSession.findMany({ orderBy: [{ date: "desc" }, { id: "desc" }], take: 10 }),
   ]);
   const { settings } = s;
@@ -53,9 +59,19 @@ export default async function Dashboard() {
   const hidden = new Set(Array.isArray(settings.dashboardCards) ? (settings.dashboardCards as string[]) : []);
   const show = (id: string) => !hidden.has(id);
 
+  // Greeting follows the Sydney clock, like every date in the app.
+  const hour = Number(nowTime().slice(0, 2));
+  const partOfDay = hour < 5 ? "evening" : hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening";
+  const firstName = settings.name.trim().split(/\s+/)[0];
+
   // Activity adjustment from steps (an expenditure modifier, shown separately).
   const steps = [...metrics].filter(([, m]) => m.steps != null).map(([date, m]) => ({ date, value: m.steps }));
   const activity = activityAdjustment({ steps, weightKg: s.currentWeight, today: day });
+  const yesterday = addDays(day, -1);
+  const stepsDay = metrics.get(day)?.steps != null ? day : metrics.get(yesterday)?.steps != null ? yesterday : null;
+  const activeDay = metrics.get(day)?.activeKcal != null ? day : metrics.get(yesterday)?.activeKcal != null ? yesterday : null;
+  const activeHistory = [...metrics].filter(([d, m]) => d !== activeDay && m.activeKcal != null).map(([, m]) => m.activeKcal);
+  const activeUsual = activeHistory.length >= 3 ? activeHistory.reduce((a, b) => a + b, 0) / activeHistory.length : null;
 
   // Energy balance over the last 7 complete, fully logged days.
   const last7 = rangeDays(addDays(day, -7), addDays(day, -1))
@@ -63,60 +79,151 @@ export default async function Dashboard() {
     .filter((k) => k > 0);
   const avg7 = last7.length ? last7.reduce((a, b) => a + b, 0) / last7.length : null;
 
-  // Weight chart: last 60 days, raw weigh-ins as dots, trend as a line.
-  const from = addDays(day, -60);
-  const recent = s.trend.filter((p) => p.date >= from);
-  const todayWeight = s.weights.find((w) => w.date === day)?.weightKg ?? null;
+  // Hero chart: 60 days of trend weight and weigh-ins. Expenditure is the same
+  // estimate the app already uses, simply asked for each of the last three weeks.
+  const weighIn = new Map(s.weights.map((w) => [w.date, w.weightKg]));
+  const burnFrom = addDays(day, -21);
+  const trendPoints = rangeDays(addDays(day, -60), day).map((d) => {
+    const t = trendOn(s.trend, d);
+    const est = d >= burnFrom ? estimateTdee({ intake: s.intake, excluded: s.excluded, trend: s.trend, today: d }) : null;
+    return { date: d, weight: weighIn.get(d) ?? null, trend: t != null ? Math.round(t * 100) / 100 : null, burn: est?.status === "live" ? est.tdee : null };
+  });
+  const todayWeight = weighIn.get(day) ?? null;
 
-  // Habits this week.
+  // This week.
   const week = rangeDays(monday, addDays(monday, 6));
-  const weighed = new Set(s.weights.map((w) => w.date));
+  const weekDays = week.map((d) => ({ date: d, letter: fmtDay(d, { weekday: "narrow" }), isToday: d === day, future: d > day }));
+  const weekWeights = week.map((d) => weighIn.get(d) ?? null);
+  const weekKcals = week.map((d) => ((s.intake.get(d) ?? 0) > 0 ? (s.intake.get(d) as number) : null));
+  const weighedCount = weekWeights.filter((v) => v != null).length;
+  const loggedCount = weekKcals.filter((v) => v != null).length;
 
   // Recovery.
-  const m = metrics.get(day) ?? metrics.get(addDays(day, -1));
-  const hasRecovery = m && (m.sleepMinutes != null || m.hrv != null || m.restingHr != null);
+  const m = metrics.get(day) ?? metrics.get(yesterday);
+  const month = rangeDays(addDays(day, -29), day);
+  const nights = month.map((d) => {
+    const x = metrics.get(d);
+    return { date: d, total: x?.sleepMinutes ?? null, deep: x?.sleepDeepMinutes ?? null, rem: x?.sleepRemMinutes ?? null };
+  });
+  const heart = month.map((d) => ({ date: d, hrv: metrics.get(d)?.hrv ?? null, rhr: metrics.get(d)?.restingHr ?? null }));
+  const sleepPart = check.parts.find((x) => x.key === "sleep");
 
   // Training.
   const open = sessions.find((x) => !x.finishedAt);
-  const todays = sessions.find((x) => x.date === day && x.finishedAt);
-  const lastProgramSession = sessions.find((x) => x.programDayId && program?.days.some((d) => d.id === x.programDayId));
-  const nextDay = program?.days.length
-    ? program.days[(program.days.findIndex((d) => d.id === lastProgramSession?.programDayId) + 1) % program.days.length]
-    : null;
   const sessionsThisWeek = sessions.filter((x) => x.date >= monday && x.finishedAt).length;
+  const planned = plan.items.filter((i) => i.status !== "skipped");
+  const plannedDone = planned.filter((i) => i.status === "done").length;
   const live = s.estimate.status === "live";
 
-  const trends = ["weight", "expenditure", "balance", "goal", "recovery"].some(show);
-  const thisWeek = ["training", "habits", "coach"].some(show);
+  // Goal rings: the week's targets, each from numbers the app already has.
+  const onPace = s.rate != null && (s.goalRate === 0 ? Math.abs(s.rate) < 0.1 : Math.sign(s.rate) === Math.sign(s.goalRate));
+  const goals: Goal[] = [];
+  if (show("habits")) {
+    goals.push({ label: "Weighed", value: weighedCount, max: 7, text: `${weighedCount}/7`, color: ["#64d2ff", "#a5e4ff"] });
+    goals.push({ label: "Food logged", value: loggedCount, max: 7, text: `${loggedCount}/7`, color: ["#ff9f0a", "#ffcb52"] });
+  }
+  if (show("training")) {
+    const target = planned.length || program?.daysPerWeek || 0;
+    const doneCount = planned.length ? plannedDone : sessionsThisWeek;
+    goals.push({ label: "Sessions", value: doneCount, max: target, text: target ? `${doneCount}/${target}` : String(doneCount), color: ["#30d158", "#7ee6a0"] });
+  }
+  if (show("goal")) {
+    const pct = s.rate != null && s.goalRate !== 0 ? Math.max(0, s.rate / s.goalRate) : null;
+    goals.push({
+      label: "Goal pace",
+      value: pct ?? (onPace ? 1 : 0),
+      max: 1,
+      text: pct != null ? `${Math.round(pct * 100)}%` : s.rate != null ? fmtRate(s.rate) : "–",
+      color: ["#bf5af2", "#dc9cf8"],
+      sub: s.rate != null ? `${fmtRate(s.rate)} of ${fmtRate(s.goalRate)}` : "Needs weigh-ins",
+    });
+  }
+
+  const trends = ["weight", "expenditure", "balance"].some(show);
+  const body = ["expenditure", "recovery"].some(show);
+  const thisWeek = goals.length > 0 || show("coach");
 
   return (
     <>
       <PageHeader
         eyebrow={fmtDay(day, { weekday: "long", day: "numeric", month: "long" })}
-        title={settings.name ? `Hi ${settings.name.split(" ")[0]}` : "Today"}
+        title={`Good ${partOfDay}${firstName ? `, ${firstName}` : ""}`}
         actions={<Customise hidden={[...hidden]} />}
       />
 
       {!settings.onboarded && <Banner title="Add your details to get your targets" href="/settings" cta="Set up" />}
       {s.checkInDue && <Banner title="Weekly check-in is ready" href="/strategy/check-in" cta="Check in" />}
 
-      {/* Today: the two things I open the app for. Calories is the hero. */}
-      <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-12">
+      {/* Overview: the four numbers that answer "how am I doing". */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {show("readiness") && (
+          <StatCard
+            index={0}
+            label="Readiness"
+            icon={<HeartPulse size={14} aria-hidden />}
+            color={RECOVERY}
+            value={check.score ?? "–"}
+            unit={check.score != null ? "/ 100" : undefined}
+            tone={check.level === "ready" ? "good" : "plain"}
+            sub={check.score != null ? check.headline : "No data yet"}
+            subGood={check.level === "ready"}
+            href="/devices"
+          />
+        )}
+        <StatCard
+          index={1}
+          label="Calories"
+          icon={<Flame size={14} aria-hidden />}
+          color={NUTRITION}
+          value={fmt(s.todayTotals.kcal)}
+          tone="accent"
+          sub={`of ${fmt(s.targets.calories)} kcal`}
+          href="/food"
+        />
+        {show("weight") && (
+          <StatCard
+            index={2}
+            label="Trend weight"
+            icon={<Scale size={14} aria-hidden />}
+            color={BODY}
+            value={s.currentWeight.toFixed(1)}
+            unit="kg"
+            sub={s.rate != null ? `${fmtRate(s.rate)} kg / week` : s.hasWeighIns ? "Needs a week of weigh-ins" : "From settings"}
+            subGood={onPace}
+            href="/progress"
+          />
+        )}
+        {show("recovery") && (
+          <StatCard
+            index={3}
+            label="Sleep"
+            icon={<Moon size={14} aria-hidden />}
+            color={RECOVERY}
+            value={m?.sleepMinutes != null ? fmtSleep(m.sleepMinutes) : "–"}
+            tone={sleepPart && sleepPart.score >= 85 ? "good" : "plain"}
+            sub={m?.hrv != null ? `HRV ${Math.round(m.hrv)} ms` : m?.sleepMinutes != null ? "Last night" : "No data yet"}
+            href="/devices"
+          />
+        )}
+      </div>
+
+      {/* Today: calories and macros, then readiness and what to do about it. */}
+      <div className="mt-3 grid grid-cols-1 gap-3 sm:mt-4 sm:gap-4 lg:grid-cols-12">
+        <div className={show("readiness") ? "lg:col-span-7" : "lg:col-span-12"}>
+          <TodayCard eaten={s.todayTotals} targets={s.targets} date={day} aiEnabled={hasAI()} />
+        </div>
         {show("readiness") && (
           <div className="lg:col-span-5">
             <MorningCheck check={check} plan={plan} />
           </div>
         )}
-        <div className={show("readiness") ? "lg:col-span-7" : "lg:col-span-12"}>
-          <TodayCard eaten={s.todayTotals} targets={s.targets} date={day} aiEnabled={hasAI()} />
-        </div>
       </div>
 
       {trends && <SectionTitle>Trends</SectionTitle>}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-12">
         {show("weight") && (
-          <section className="card col-span-2 flex flex-col p-4 sm:p-5 lg:col-span-6 lg:row-span-2">
-            <div className="mb-2.5 flex items-center justify-between gap-2">
+          <section className="card col-span-2 flex flex-col p-4 sm:p-5 lg:col-span-8 lg:row-span-2">
+            <div className="mb-1 flex items-center justify-between gap-2">
               <h3 className="flex items-center gap-1.5 text-[13px] font-semibold" style={{ color: BODY }}>
                 <Scale size={15} aria-hidden /> Trend weight
               </h3>
@@ -124,24 +231,7 @@ export default async function Dashboard() {
                 <ChevronRight size={16} />
               </Link>
             </div>
-            <div className="flex items-end justify-between gap-3">
-              <Figure value={s.currentWeight.toFixed(1)} unit="kg" size="lg" />
-              {s.rate != null ? (
-                <span className="num mb-1 rounded-full bg-white/8 px-2.5 py-1 text-[12px] font-medium text-muted">{fmtRate(s.rate)} kg / week</span>
-              ) : (
-                !s.hasWeighIns && <span className="mb-1 text-[12px] text-faint">from settings</span>
-              )}
-            </div>
-            <div className="mt-2 flex-1">
-              <LineChart
-                height={120}
-                unit=" kg"
-                series={[
-                  { name: "Weigh-ins", color: "rgb(235 235 245 / 0.4)", dots: true, points: recent.map((p) => ({ x: p.date, y: p.weightKg })) },
-                  { name: "Trend", color: "#64d2ff", points: recent.map((p) => ({ x: p.date, y: Math.round(p.trend * 100) / 100 })) },
-                ]}
-              />
-            </div>
+            <TrendChart points={trendPoints} />
             <div className="mt-3 border-t border-line pt-3">
               <WeightInput key={`${day}-${todayWeight}`} date={day} weight={todayWeight} bare />
             </div>
@@ -154,23 +244,10 @@ export default async function Dashboard() {
             icon={<Flame size={15} aria-hidden />}
             color={NUTRITION}
             href="/strategy"
-            className="lg:col-span-3"
+            className="lg:col-span-4"
             sub={live ? "From your own data" : s.tdeeSource === "last" ? "Last estimate" : "Starting estimate"}
           >
             <Figure value={fmt(s.tdee)} unit="kcal" />
-          </Tile>
-        )}
-
-        {show("expenditure") && (
-          <Tile
-            label="Activity"
-            icon={<Footprints size={15} aria-hidden />}
-            color={NUTRITION}
-            href="/devices"
-            className="lg:col-span-3"
-            sub={activity ? `${fmt(activity.recentAvg)} steps a day` : "Needs step data"}
-          >
-            <Figure value={activity ? signed(activity.kcal) : "–"} unit={activity ? "kcal" : undefined} />
           </Tile>
         )}
 
@@ -180,130 +257,78 @@ export default async function Dashboard() {
             icon={<Activity size={15} aria-hidden />}
             color={NUTRITION}
             href="/progress?tab=nutrition"
-            className="lg:col-span-3"
+            className="lg:col-span-4"
             sub={avg7 != null ? "7-day average" : "Log a few days of food"}
           >
             <Figure value={avg7 != null ? signed(Math.round(avg7 - s.tdee)) : "–"} unit={avg7 != null ? "kcal" : undefined} />
           </Tile>
         )}
+      </div>
 
-        {show("goal") && (
-          <Tile
-            label="Goal pace"
-            icon={<Target size={15} aria-hidden />}
-            color={BODY}
-            href="/strategy"
-            className="lg:col-span-3"
-            sub={s.rate != null ? `Plan is ${fmtRate(s.goalRate)}` : "Needs a week of weigh-ins"}
-          >
-            <Figure value={s.rate != null ? fmtRate(s.rate) : "–"} unit={s.rate != null ? "kg / wk" : undefined} />
-          </Tile>
+      {body && <SectionTitle>Activity and recovery</SectionTitle>}
+      <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-12">
+        {show("expenditure") && (
+          <div className="lg:col-span-5">
+            <ActivityCard
+              steps={stepsDay ? metrics.get(stepsDay)!.steps : null}
+              stepsLabel={stepsDay === day ? "Today" : "Yesterday"}
+              usual={activity?.baselineAvg ?? null}
+              recentAvg={activity?.recentAvg ?? null}
+              kcal={activity?.kcal ?? null}
+              activeKcal={activeDay ? metrics.get(activeDay)!.activeKcal : null}
+              activeUsual={activeUsual}
+            />
+          </div>
         )}
-
         {show("recovery") && (
-          <Tile label="Sleep and recovery" icon={<Moon size={15} aria-hidden />} color={RECOVERY} href="/devices" className="col-span-2 lg:col-span-12">
-            {hasRecovery ? (
-              <div className="grid grid-cols-3 gap-3">
-                {(
-                  [
-                    ["Sleep", m.sleepMinutes != null ? fmtSleep(m.sleepMinutes) : "–", undefined],
-                    ["HRV", m.hrv != null ? String(Math.round(m.hrv)) : "–", m.hrv != null ? "ms" : undefined],
-                    ["Resting HR", m.restingHr != null ? String(Math.round(m.restingHr)) : "–", m.restingHr != null ? "bpm" : undefined],
-                  ] as const
-                ).map(([label, value, unit]) => (
-                  <div key={label} className="min-w-0">
-                    <div className="truncate text-[12px] text-faint">{label}</div>
-                    <div className="mt-1 whitespace-nowrap"><Figure value={value} unit={unit} size="sm" /></div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="text-[14px] text-muted">Nothing for last night yet.</p>
-            )}
-          </Tile>
+          <section className={`card p-4 sm:p-5 ${show("expenditure") ? "lg:col-span-7" : "lg:col-span-12"}`}>
+            <div className="mb-2.5 flex items-center justify-between gap-2">
+              <h3 className="flex items-center gap-1.5 text-[13px] font-semibold text-heart">
+                <HeartPulse size={15} aria-hidden /> Heart
+              </h3>
+              <span className="text-[12px] text-faint">Last 30 days</span>
+            </div>
+            <HeartChart points={heart} />
+          </section>
+        )}
+        {show("recovery") && (
+          <div className="lg:col-span-12">
+            <SleepCard nights={nights} hrv={m?.hrv ?? null} restingHr={m?.restingHr ?? null} lastNight={metrics.get(day)?.sleepMinutes != null} />
+          </div>
         )}
       </div>
 
       {thisWeek && <SectionTitle>This week</SectionTitle>}
-      <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-3">
-        {show("training") && (
-          <Tile
-            label="Training"
-            icon={<Dumbbell size={15} aria-hidden />}
-            color={TRAINING}
-            action={<span className="num text-[12px] font-medium text-faint">{sessionsThisWeek} this week</span>}
-          >
-            <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <div className="truncate text-[17px] font-semibold tracking-[-0.01em]">{open ? open.name : todays ? todays.name : nextDay ? nextDay.name : "No program yet"}</div>
-                <div className="mt-0.5 truncate text-[13px] text-muted">{open ? "In progress" : todays ? "Done today" : nextDay ? "Up next" : "Generate one or log a one-off"}</div>
-              </div>
-              <LinkButton
-                variant={open || (nextDay && !todays) ? "primary" : "soft"}
-                href={open ? `/workouts/${open.id}` : todays ? `/workouts/${todays.id}` : nextDay ? "/workouts" : "/programs"}
-              >
-                {open ? "Resume" : todays ? "Review" : nextDay ? "Start" : "Set up"}
-              </LinkButton>
+      <div className="space-y-3 sm:space-y-4">
+        {goals.length > 0 && <GoalRings goals={goals} />}
+        {show("habits") && <WeekBars days={weekDays} weights={weekWeights} kcals={weekKcals} target={s.targets.calories} />}
+        <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-12">
+          {show("training") && (
+            <div className={show("coach") ? "lg:col-span-7" : "lg:col-span-12"}>
+              <WeekAgenda plan={plan} week={week} open={open ? { id: open.id, name: open.name } : null} />
             </div>
-          </Tile>
-        )}
-
-        {show("habits") && (
-          <Tile label="Habits" icon={<CalendarCheck size={15} aria-hidden />} color={NUTRITION}>
-            <div className="space-y-2.5">
-              {(
-                [
-                  ["Weighed in", (d: string) => weighed.has(d)],
-                  ["Food logged", (d: string) => (s.intake.get(d) ?? 0) > 0],
-                ] as const
-              ).map(([label, has]) => (
-                <div key={label} className="flex items-center gap-3">
-                  <span className="w-[5.5rem] shrink-0 text-[13px] text-muted">{label}</span>
-                  <span className="flex min-w-0 flex-1 justify-between gap-1" role="img" aria-label={`${label} ${week.filter((d) => has(d)).length} of 7 days`}>
-                    {week.map((d) => (
-                      <span
-                        key={d}
-                        title={fmtDay(d)}
-                        className={cx(
-                          "grid aspect-square min-w-0 max-w-6 flex-1 place-items-center rounded-full text-[10px] font-semibold",
-                          has(d) ? "bg-accent/20 text-accent-soft" : "bg-white/6 text-faint",
-                          d === day && !has(d) && "ring-1 ring-inset ring-white/35",
-                        )}
-                      >
-                        {fmtDay(d, { weekday: "narrow" })}
-                      </span>
-                    ))}
-                  </span>
-                  <span className="num w-7 shrink-0 text-right text-[13px] font-semibold">{week.filter((d) => has(d)).length}/7</span>
-                </div>
-              ))}
-            </div>
-          </Tile>
-        )}
-
-        {show("coach") && (
-          <Tile
-            label="Coach"
-            icon={<Sparkles size={15} aria-hidden />}
-            color={NUTRITION}
-            href="/coach"
-            sub={
-              plan.program
-                ? `${plan.items.filter((i) => i.status === "done").length} of ${plan.items.filter((i) => i.status !== "skipped").length} sessions done`
-                : "Reviews your training, food, weight and sleep"
-            }
-          >
-            <p className="line-clamp-2 text-[15px] font-semibold leading-snug">
-              {plan.missed.length > 0
-                ? `${plan.missed.length} planned ${plan.missed.length === 1 ? "session was" : "sessions were"} missed. Replan the week.`
-                : report
-                  ? report.headline
-                  : plan.program
-                    ? "Your week is on track."
-                    : "Set up a program to get a planned week."}
-            </p>
-          </Tile>
-        )}
+          )}
+          {show("coach") && (
+            <Tile
+              label="Coach"
+              icon={<Sparkles size={15} aria-hidden />}
+              color={NUTRITION}
+              href="/coach"
+              className={show("training") ? "lg:col-span-5" : "lg:col-span-12"}
+              sub={plan.program ? `${plannedDone} of ${planned.length} sessions done` : "Reviews your training, food, weight and sleep"}
+            >
+              <p className="line-clamp-2 text-[15px] font-semibold leading-snug">
+                {plan.missed.length > 0
+                  ? `${plan.missed.length} planned ${plan.missed.length === 1 ? "session was" : "sessions were"} missed. Replan the week.`
+                  : report
+                    ? report.headline
+                    : plan.program
+                      ? "Your week is on track."
+                      : "Set up a program to get a planned week."}
+              </p>
+            </Tile>
+          )}
+        </div>
       </div>
     </>
   );

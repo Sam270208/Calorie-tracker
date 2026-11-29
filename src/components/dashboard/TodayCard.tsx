@@ -45,34 +45,52 @@ export function TodayCard({ eaten, targets, date, aiEnabled }: { eaten: { kcal: 
         />
       </div>
 
-      <div className="flex flex-1 items-center gap-4 sm:gap-8">
-        <Ring value={eaten.kcal} max={targets.calories} size={152} stroke={14}>
-          <div>
-            <div className="num text-[38px] font-semibold leading-none">{fmt(Math.abs(kcal))}</div>
-            <div className="mt-1.5 text-[12px] font-medium text-muted">{mode === "eaten" ? `of ${fmt(targets.calories)} kcal` : over ? "kcal over" : "kcal left"}</div>
-          </div>
-        </Ring>
-        <div className="min-w-0 flex-1 space-y-4">
+      <div className="flex flex-1 flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
+        <div className="flex items-center gap-4">
+          <Ring value={eaten.kcal} max={targets.calories} size={132} stroke={13}>
+            <div>
+              <div className="num text-[34px] font-semibold leading-none">{fmt(Math.abs(kcal))}</div>
+              <div className="mt-1.5 text-[12px] font-medium text-muted">{mode === "eaten" ? "kcal eaten" : over ? "kcal over" : "kcal left"}</div>
+            </div>
+          </Ring>
+          <dl className="num min-w-0 flex-1 space-y-2 sm:hidden">
+            {(
+              [
+                ["Target", fmt(targets.calories)],
+                [mode === "eaten" ? "Left" : "Eaten", fmt(mode === "eaten" ? Math.max(0, targets.calories - eaten.kcal) : eaten.kcal)],
+              ] as const
+            ).map(([k, v]) => (
+              <div key={k}>
+                <dt className="font-sans text-[12px] text-faint">{k}</dt>
+                <dd className="text-[20px] font-semibold leading-tight">
+                  {v}
+                  <span className="ml-1 font-sans text-[12px] font-medium tracking-normal text-muted">kcal</span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        {/* Macros as tinted glass tiles. */}
+        <div className="grid min-w-0 flex-1 grid-cols-3 gap-2">
           {(
             [
-              ["Protein", eaten.protein, targets.protein, "var(--color-protein)"],
-              ["Carbs", eaten.carbs, targets.carbs, "var(--color-carbs)"],
-              ["Fat", eaten.fat, targets.fat, "var(--color-fat)"],
+              ["Protein", eaten.protein, targets.protein, "100 210 255"],
+              ["Carbs", eaten.carbs, targets.carbs, "48 209 88"],
+              ["Fat", eaten.fat, targets.fat, "191 90 242"],
             ] as const
-          ).map(([label, v, t, color]) => {
+          ).map(([label, v, t, tint]) => {
             const n = show(v, t);
             return (
-              <div key={label}>
-                <div className="mb-1.5 flex items-baseline justify-between gap-2">
-                  <span className="text-[13px] font-semibold" style={{ color }}>
-                    {label}
-                  </span>
-                  <span className="num text-[15px] font-semibold">
-                    {fmt(Math.abs(n))}
-                    <span className="font-sans text-[12px] font-normal tracking-normal text-faint">{mode === "eaten" ? ` / ${t} g` : n < 0 ? " g over" : " g left"}</span>
-                  </span>
+              <div key={label} className="tile-tint min-w-0 px-3 py-2.5" style={{ "--tint": tint } as React.CSSProperties}>
+                <div className="truncate text-[12px] font-semibold" style={{ color: `rgb(${tint})` }}>
+                  {label}
                 </div>
-                <Bar value={v} max={t} color={color} />
+                <div className="num mt-1 whitespace-nowrap text-[19px] font-semibold leading-none">
+                  {fmt(Math.abs(n))}
+                  <span className="ml-0.5 font-sans text-[11px] font-medium tracking-normal text-muted">g</span>
+                </div>
+                <div className="num mb-2 mt-1 truncate text-[11px] text-faint">{mode === "eaten" ? `of ${t} g` : n < 0 ? "over" : "left"}</div>
+                <Bar value={v} max={t} color={`rgb(${tint})`} className="!bg-white/12" />
               </div>
             );
           })}

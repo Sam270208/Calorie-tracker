@@ -41,6 +41,10 @@
   --color-sleep: #7d7aff;
   --color-heart: #ff6482;
 
+  /* Second theme, kept for later. Amber stays the default accent; nothing uses these yet. */
+  --color-burgundy: #a3233f;
+  --color-burgundy-soft: #cf4d68;
+
   /* Legacy aliases still used around the app */
   --color-glass: rgb(255 255 255 / 0.05);
   --color-glass-2: rgb(255 255 255 / 0.08);
@@ -125,6 +129,34 @@ h3 {
     #15161b;
   border: 1px solid rgb(var(--tint) / 0.16);
   border-radius: var(--radius-card);
+}
+
+/* Glass stat card: translucent white over the page's ambient light. */
+.card-glass {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.085), rgb(255 255 255 / 0.04));
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: var(--radius-card);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07);
+}
+
+/* Colourful glass tile: set --tint to an "r g b" triple. */
+.tile-tint {
+  --tint: 255 255 255;
+  background: linear-gradient(160deg, rgb(var(--tint) / 0.2), rgb(var(--tint) / 0.06) 70%);
+  border: 1px solid rgb(var(--tint) / 0.22);
+  border-radius: 1rem;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+
+/* Charts you drag across: sideways drags scrub, up and down still scrolls the page. */
+.scrub {
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: crosshair;
+}
+.scrub :focus {
+  outline: none;
 }
 
 /* Plain list rows: hairline between, nothing around. */

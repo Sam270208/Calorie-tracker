@@ -4,10 +4,14 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { PrefetchKind } from "next/dist/client/components/router-reducer/router-reducer-types";
 import { Suspense, use, useEffect, useRef, useState, type ReactNode } from "react";
-import { Activity, Check, ChevronLeft, Dumbbell, HeartPulse, LayoutDashboard, Menu, Moon, PanelLeft, Search, UtensilsCrossed, X } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { Check, ChevronLeft, Dumbbell, HeartPulse, LayoutDashboard, Menu, Moon, PanelLeft, Plus, Scale, Search, UtensilsCrossed, X } from "lucide-react";
 import { Logo } from "./Logo";
 import { NAV } from "./nav";
+import { Sheet } from "./client";
+import { WeightInput } from "./food/WeightInput";
 import { cx } from "./ui";
+import { today } from "@/lib/dates";
 
 export type SidebarData = {
   name: string;
@@ -22,13 +26,21 @@ const EMPTY: SidebarData = { name: "", goal: "", week: [], recovery: null };
 
 const isActive = (pathname: string, href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href + "/"));
 
-// Phone tab bar: the four screens used every day, plus the full menu.
-const TABS = [
+// Phone tab bar: two screens either side of the + button, then the full menu.
+const TABS_LEFT = [
   { href: "/", label: "Today", icon: LayoutDashboard },
   { href: "/food", label: "Food", icon: UtensilsCrossed },
-  { href: "/workouts", label: "Train", icon: Dumbbell },
-  { href: "/progress", label: "Progress", icon: Activity },
 ];
+const TABS_RIGHT = [{ href: "/workouts", label: "Train", icon: Dumbbell }];
+const TABS = [...TABS_LEFT, ...TABS_RIGHT];
+
+// What the + button offers. "weigh" opens a sheet in place; the rest go to the screen that logs it.
+const QUICK = [
+  { id: "sleep", label: "Log sleep", icon: Moon, href: "/devices?log=sleep#by-hand", tint: "125 122 255" },
+  { id: "workout", label: "Log workout", icon: Dumbbell, href: "/workouts", tint: "48 209 88" },
+  { id: "weigh", label: "Weigh in", icon: Scale, href: null, tint: "100 210 255" },
+  { id: "food", label: "Log food", icon: UtensilsCrossed, href: "/food", tint: "255 159 10" },
+] as const;
 
 // Screens with their own bottom action bar run without the tab bar.
 const FOCUS = /^\/(workouts|programs)\/\d+/;
@@ -260,9 +272,28 @@ function Profile({ data: promise, expanded, onNavigate }: { data: SidebarPromise
   );
 }
 
+function TabLink({ tab, active, onClick }: { tab: (typeof TABS)[number]; active: boolean; onClick: () => void }) {
+  const Icon = tab.icon;
+  return (
+    <Link
+      href={tab.href}
+      prefetch
+      onClick={onClick}
+      aria-current={active ? "page" : undefined}
+      className={cx("flex h-[52px] flex-col items-center justify-center gap-0.5 rounded-full text-[10.5px] font-semibold transition-colors", active ? "bg-white/10 text-accent-soft" : "text-muted")}
+    >
+      <Icon size={21} strokeWidth={active ? 2.3 : 1.9} aria-hidden />
+      {tab.label}
+    </Link>
+  );
+}
+
 export function AppShell({ data, initialCollapsed, children }: { data: SidebarPromise; initialCollapsed: boolean; children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(initialCollapsed);
   const [drawer, setDrawer] = useState(false);
+  const [quick, setQuick] = useState(false);
+  const [weighing, setWeighing] = useState(false);
+  const reduce = useReducedMotion();
   const pathname = usePathname();
   const focus = FOCUS.test(pathname);
   const tabActive = TABS.some((t) => isActive(pathname, t.href));
@@ -309,6 +340,13 @@ export function AppShell({ data, initialCollapsed, children }: { data: SidebarPr
   };
 
   useEffect(() => {
+    if (!quick) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setQuick(false);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [quick]);
+
+  useEffect(() => {
     if (!drawer) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setDrawer(false);
     document.addEventListener("keydown", onKey);
@@ -344,46 +382,127 @@ export function AppShell({ data, initialCollapsed, children }: { data: SidebarPr
         </div>
       )}
 
-      {/* Phone: floating glass tab bar */}
+      {/* Phone: floating glass tab bar with a + in the middle */}
       {!focus && (
-        <nav
-          aria-label="Primary"
-          className="glass fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto grid h-16 max-w-md grid-cols-5 items-center rounded-full px-1.5 lg:hidden"
-        >
-          {TABS.map((t) => {
-            const active = isActive(pathname, t.href);
-            const Icon = t.icon;
-            return (
-              <Link
-                key={t.href}
-                href={t.href}
-                prefetch
-                aria-current={active ? "page" : undefined}
-                className={cx(
-                  "flex h-[52px] flex-col items-center justify-center gap-0.5 rounded-full text-[10.5px] font-semibold transition-colors",
-                  active ? "bg-white/10 text-accent-soft" : "text-muted",
-                )}
-              >
-                <Icon size={21} strokeWidth={active ? 2.3 : 1.9} aria-hidden />
-                {t.label}
-              </Link>
-            );
-          })}
-          <button
-            type="button"
-            onClick={() => setDrawer(true)}
-            aria-label="Open menu"
-            aria-expanded={drawer}
-            aria-controls="mobile-drawer"
-            className={cx(
-              "flex h-[52px] flex-col items-center justify-center gap-0.5 rounded-full text-[10.5px] font-semibold transition-colors",
-              !tabActive ? "bg-white/10 text-accent-soft" : "text-muted",
+        <>
+          <AnimatePresence>
+            {quick && (
+              <motion.button
+                key="scrim"
+                type="button"
+                aria-label="Close quick actions"
+                className="fixed inset-0 z-30 cursor-default bg-black/55 lg:hidden"
+                style={{ WebkitBackdropFilter: "blur(6px)", backdropFilter: "blur(6px)" }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.18 }}
+                onClick={() => setQuick(false)}
+              />
             )}
+          </AnimatePresence>
+
+          <AnimatePresence>
+            {quick && (
+              <motion.ul
+                key="quick"
+                id="quick-actions"
+                aria-label="Quick actions"
+                className="fixed inset-x-0 bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+5.25rem)] z-40 mx-auto flex w-[min(17rem,calc(100vw-3rem))] flex-col gap-2 lg:hidden"
+                initial="closed"
+                animate="open"
+                exit="closed"
+                variants={{ open: { transition: { staggerChildren: 0.045, staggerDirection: -1 } }, closed: { transition: { staggerChildren: 0.025 } } }}
+              >
+                {QUICK.map((q) => {
+                  const Icon = q.icon;
+                  const inner = (
+                    <>
+                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full" style={{ background: `rgb(${q.tint} / 0.2)`, color: `rgb(${q.tint})` }}>
+                        <Icon size={18} aria-hidden />
+                      </span>
+                      <span className="text-[16px] font-semibold">{q.label}</span>
+                    </>
+                  );
+                  const cls = "glass flex h-14 w-full items-center gap-3 rounded-full pl-2.5 pr-5 text-left active:scale-[0.98]";
+                  return (
+                    <motion.li
+                      key={q.id}
+                      variants={reduce ? { open: { opacity: 1 }, closed: { opacity: 0 } } : { open: { opacity: 1, y: 0, scale: 1 }, closed: { opacity: 0, y: 28, scale: 0.9 } }}
+                      transition={{ type: "spring", stiffness: 520, damping: 34 }}
+                    >
+                      {q.href ? (
+                        <Link href={q.href} prefetch onClick={() => setQuick(false)} className={cls}>
+                          {inner}
+                        </Link>
+                      ) : (
+                        <button
+                          type="button"
+                          className={cls}
+                          onClick={() => {
+                            setQuick(false);
+                            setWeighing(true);
+                          }}
+                        >
+                          {inner}
+                        </button>
+                      )}
+                    </motion.li>
+                  );
+                })}
+              </motion.ul>
+            )}
+          </AnimatePresence>
+
+          <nav
+            aria-label="Primary"
+            className="glass fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto grid h-16 max-w-md grid-cols-5 items-center rounded-full px-1.5 lg:hidden"
           >
-            <Menu size={21} strokeWidth={!tabActive ? 2.3 : 1.9} aria-hidden />
-            More
-          </button>
-        </nav>
+            {TABS_LEFT.map((t) => (
+              <TabLink key={t.href} tab={t} active={!quick && isActive(pathname, t.href)} onClick={() => setQuick(false)} />
+            ))}
+            <div className="grid place-items-center">
+              <motion.button
+                type="button"
+                onClick={() => setQuick((q) => !q)}
+                aria-label={quick ? "Close quick actions" : "Quick actions"}
+                aria-expanded={quick}
+                aria-controls="quick-actions"
+                whileTap={reduce ? undefined : { scale: 0.9 }}
+                className="grid h-[52px] w-[52px] place-items-center rounded-full bg-accent text-[#1c1100] shadow-[0_6px_20px_-4px_rgb(255_159_10/0.7)]"
+              >
+                <motion.span animate={{ rotate: quick ? 45 : 0 }} transition={{ type: "spring", stiffness: 420, damping: 24 }} className="grid place-items-center">
+                  <Plus size={26} strokeWidth={2.6} aria-hidden />
+                </motion.span>
+              </motion.button>
+            </div>
+            {TABS_RIGHT.map((t) => (
+              <TabLink key={t.href} tab={t} active={!quick && isActive(pathname, t.href)} onClick={() => setQuick(false)} />
+            ))}
+            <button
+              type="button"
+              onClick={() => {
+                setQuick(false);
+                setDrawer(true);
+              }}
+              aria-label="Open menu"
+              aria-expanded={drawer}
+              aria-controls="mobile-drawer"
+              className={cx(
+                "flex h-[52px] flex-col items-center justify-center gap-0.5 rounded-full text-[10.5px] font-semibold transition-colors",
+                !tabActive && !quick ? "bg-white/10 text-accent-soft" : "text-muted",
+              )}
+            >
+              <Menu size={21} strokeWidth={!tabActive ? 2.3 : 1.9} aria-hidden />
+              More
+            </button>
+          </nav>
+
+          <Sheet open={weighing} onClose={() => setWeighing(false)} title="Weigh in">
+            {/* Only mounted while open, so the date is today's each time. */}
+            {weighing && <WeightInput date={today()} weight={null} bare onSaved={() => setTimeout(() => setWeighing(false), 700)} />}
+          </Sheet>
+        </>
       )}
 
       {/* Phone: overlay drawer with the full navigation */}
