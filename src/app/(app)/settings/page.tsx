@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Submit } from "@/components/client";
 import { ImportData } from "@/components/settings/ImportData";
+import { ImportWorkouts } from "@/components/settings/ImportWorkouts";
 import { Card, Field, Input, PageHeader, Select, btn } from "@/components/ui";
 import { hasAI } from "@/lib/ai/client";
 import { WEEKDAYS } from "@/lib/dates";
@@ -138,6 +139,10 @@ export default async function SettingsPage() {
             <div className="mt-4 border-t border-line pt-4">
               <ImportData />
               <p className="mt-2 text-xs text-faint">Importing replaces all current data with the backup. Download a fresh backup first if you are unsure.</p>
+            </div>
+            <div className="mt-4 border-t border-line pt-4">
+              <ImportWorkouts />
+              <p className="mt-2 text-xs text-faint">Adds workouts from another app&apos;s CSV export (one row per set). Nothing is replaced, and importing the same file twice adds nothing new.</p>
             </div>
           </Card>
 
