@@ -211,6 +211,10 @@ export function parseHealthAutoExport(body: Record<string, unknown>) {
 
 export const isShortcutSamples = (body: Record<string, unknown>) => String(body.v ?? "") === "2";
 
+// Raise this when the reading rules below change. The first sync afterwards
+// rewrites the recent days instead of only ever raising totals.
+export const SHORTCUT_PARSER = 2;
+
 const lines = (v: unknown): string[] =>
   String(v ?? "")
     .split(/\r?\n/)
@@ -290,10 +294,35 @@ function perDay(values: number[], dates: string[], how: "avg" | "last", today: s
   return [...groups].map(([date, xs]) => ({ date, value: how === "avg" ? xs.reduce((a, b) => a + b, 0) / xs.length : xs[xs.length - 1] }));
 }
 
-/** Sleep stages → minutes asleep per night. A night belongs to the day I woke up. */
-function sleepPerNight(stages: string[], starts: string[], ends: string[], sources: string[]) {
+type Span = { from: number; to: number; stage: string };
+
+/**
+ * Two devices recording the same night give two overlapping timelines, and the
+ * phone does not say which device a sleep sample came from. Each device's own
+ * segments run end to end, so chaining every segment onto the timeline that
+ * finished most recently before it started pulls the devices apart again.
+ */
+function timelines(spans: Span[]): Span[][] {
+  const tracks: Span[][] = [];
+  for (const span of [...spans].sort((x, y) => x.from - y.from || x.to - y.to)) {
+    let best: Span[] | null = null;
+    for (const t of tracks) {
+      const end = t[t.length - 1].to;
+      if (end <= span.from && (!best || end > best[best.length - 1].to)) best = t;
+    }
+    if (best) best.push(span);
+    else tracks.push([span]);
+  }
+  return tracks;
+}
+
+/**
+ * Sleep stages → minutes asleep per night, from the one device that saw the
+ * most sleep that night. A night belongs to the day I woke up.
+ */
+function sleepPerNight(stages: string[], starts: string[], ends: string[]) {
   if (!stages.length || stages.length !== starts.length || stages.length !== ends.length) return null;
-  const nights = new Map<string, { total: number; deep: number; rem: number }>();
+  const nights = new Map<string, Span[]>();
   for (let i = 0; i < stages.length; i++) {
     const [a, b] = [parseWhen(starts[i]), parseWhen(ends[i])];
     if (!a || !b) return null;
@@ -303,19 +332,28 @@ function sleepPerNight(stages: string[], starts: string[], ends: string[], sourc
     const minutes = (b.at - a.at) / 60000;
     if (!(minutes > 0 && minutes < 16 * 60)) continue;
     const night = new Date(b.at + 6 * 3600000).toISOString().slice(0, 10); // anything ending before 6 pm is that day's night
-    const key = `${night}|${sources.length === stages.length ? sources[i] : ""}`;
-    const n = nights.get(key) ?? { total: 0, deep: 0, rem: 0 };
-    n.total += minutes;
-    if (stage.includes("deep") || stage === "4") n.deep += minutes;
-    if (stage.includes("rem") || stage === "5") n.rem += minutes;
-    nights.set(key, n);
+    if (!nights.has(night)) nights.set(night, []);
+    nights.get(night)!.push({ from: a.at, to: b.at, stage });
   }
-  const best = new Map<string, { total: number; deep: number; rem: number }>();
-  for (const [key, n] of nights) {
-    const day = key.slice(0, 10);
-    if (!best.has(day) || n.total > best.get(day)!.total) best.set(day, n); // one device per night, the one that saw the most
-  }
-  return best;
+  const minutes = (spans: Span[], match?: (stage: string) => boolean) => spans.filter((x) => !match || match(x.stage)).reduce((sum, x) => sum + (x.to - x.from) / 60000, 0);
+  return new Map(
+    [...nights].map(([day, spans]) => {
+      const best = timelines(spans).sort((x, y) => minutes(y) - minutes(x))[0];
+      return [day, { total: minutes(best), deep: minutes(best, (st) => st.includes("deep") || st === "4"), rem: minutes(best, (st) => st.includes("rem") || st === "5") }];
+    }),
+  );
+}
+
+/**
+ * Health hands energy over in the unit set on the phone, which in Australia is
+ * kilojoules. Devices record whole calories, so kilojoule values are all
+ * multiples of 4.184; that pattern (or an explicit unit) means convert.
+ */
+function energyToKcal(values: number[], units: string[]): number[] {
+  const said = units.join(" ").toLowerCase();
+  const looksKj = values.length >= 3 && values.filter((v) => Math.abs(v / 4.184 - Math.round(v / 4.184)) < 0.01).length >= values.length * 0.8 && values.some((v) => !Number.isInteger(v));
+  const kj = said.includes("kj") || said.includes("kilojoule") || (!said.includes("cal") && looksKj);
+  return kj ? values.map((v) => v / 4.184) : values;
 }
 
 export function parseShortcutSamples(body: Record<string, unknown>, today: string) {
@@ -334,12 +372,12 @@ export function parseShortcutSamples(body: Record<string, unknown>, today: strin
   const vals = (key: string) => lines(body[key]).flatMap((l) => numbers(l).slice(0, 1));
 
   for (const [key, metric] of [["steps", "steps"], ["active", "activeKcal"]] as const) {
-    const v = vals(`${key}_v`);
+    const v = metric === "activeKcal" ? energyToKcal(vals(`${key}_v`), lines(body[`${key}_u`])) : vals(`${key}_v`);
     add(metric, sumPerDay(v, lines(body[`${key}_d`]), lines(body[`${key}_s`])), key, v.length);
   }
 
   const stages = lines(body.sleep_v);
-  const nights = sleepPerNight(stages, lines(body.sleep_d), lines(body.sleep_e), lines(body.sleep_s));
+  const nights = sleepPerNight(stages, lines(body.sleep_d), lines(body.sleep_e));
   if (nights === null && stages.length) unread.push("sleep");
   for (const [date, n] of nights ?? []) {
     if (date > today || n.total < 20 || n.total >= 24 * 60) continue;
@@ -353,9 +391,11 @@ export function parseShortcutSamples(body: Record<string, unknown>, today: strin
     add(metric, perDay(v, lines(body[`${key}_d`]), "avg", today), key, v.length);
   }
 
+  const weightUnit = lines(body.weight_u).join(" ").toLowerCase();
+  const toKg = weightUnit.includes("lb") || weightUnit.includes("pound") ? 0.45359237 : weightUnit.includes("st") ? 6.35029318 : 1;
   const weights = perDay(vals("weight_v"), lines(body.weight_d), "last", today)
     .filter((w) => w.date <= today)
-    .map((w) => ({ date: w.date, weightKg: Math.round(w.value * 100) / 100 }));
+    .map((w) => ({ date: w.date, weightKg: Math.round(w.value * toKg * 100) / 100 }));
 
   // Short hints I can read off a screenshot if something did not parse.
   const hints = unread.map((key) => {
