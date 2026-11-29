@@ -2,13 +2,18 @@ import { NextResponse } from "next/server";
 import { authToken, safeEqual } from "@/lib/auth";
 import { db, hasDatabase } from "@/lib/db";
 import { today } from "@/lib/dates";
-import { parseIngest } from "@/lib/wearables/ingest";
+import { isHealthAutoExport, parseHealthAutoExport, parseIngest } from "@/lib/wearables/ingest";
 import { writeImport } from "@/lib/wearables/store";
 
 export const dynamic = "force-dynamic";
 
-// Endpoint for my iPhone Shortcut: it reads Apple Health (where the Luna Ring
-// and Hume Band write) and posts the day's numbers here. Authenticated with a
+export const maxDuration = 120;
+
+const APP_SYNC = "Health Auto Export";
+
+// Endpoint for my iPhone, which reads Apple Health (where the Luna Ring and
+// Hume Band write) and posts the numbers here. Two senders are understood: the
+// Health Auto Export app, and a hand-built Shortcut. Both authenticate with a
 // personal token created on the Devices page.
 export async function POST(request: Request) {
   if (!hasDatabase()) return NextResponse.json({ ok: false, error: "No database configured" }, { status: 503 });
@@ -26,6 +31,21 @@ export async function POST(request: Request) {
     body = parsed as Record<string, unknown>;
   } catch {
     return NextResponse.json({ ok: false, error: "Send a JSON object, e.g. {\"steps\": 8432, \"sleep_hours\": 7.4}" }, { status: 400 });
+  }
+
+  if (isHealthAutoExport(body)) {
+    const { provider, metrics, weights, days } = parseHealthAutoExport(body);
+    const counts = await writeImport({ source: "api", metrics, weights });
+    // The app syncs many times a day, so keep one small receipt rather than every payload.
+    const summary = { days, saved: [...new Set(metrics.map((m) => m.metric))], weights: weights.length };
+    await db.$transaction([
+      db.wearableRawImport.deleteMany({ where: { fileName: APP_SYNC } }),
+      db.wearableRawImport.create({ data: { provider, source: "api", fileName: APP_SYNC, payload: summary } }),
+    ]);
+    if (days.length) {
+      await db.wearableProvider.updateMany({ where: { id: provider }, data: { status: "connected", lastSyncAt: new Date(), lastSyncStatus: `${APP_SYNC} sent ${counts.metrics} values` } });
+    }
+    return NextResponse.json({ ok: true, ...summary });
   }
 
   const { date, provider, metrics, weights } = parseIngest(body, today());

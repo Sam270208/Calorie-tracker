@@ -1,7 +1,7 @@
 // Parsing for the iPhone Shortcut endpoint. Shortcuts hands values over in
 // loose shapes (numbers, text with units, one value per line), so this is
 // deliberately forgiving. Pure functions, no database.
-import { addDays } from "@/lib/dates";
+import { addDays, toDay } from "@/lib/dates";
 import { METRIC_UNITS } from "./types";
 
 type Agg = "sum" | "avg" | "last";
@@ -93,4 +93,112 @@ export function parseIngest(body: Record<string, unknown>, today: string) {
   const w = numbers(body.weight_kg ?? body.weight);
   const weights = w.length ? [{ date, weightKg: w[w.length - 1] }] : [];
   return { date, provider, metrics, weights };
+}
+
+// ───────────── Health Auto Export (App Store app) ─────────────
+// The app's REST API automation posts { data: { metrics: [{ name, units, data: [...] }] } }.
+// Shapes follow the developer's own receiver (github.com/HealthyApps/health-auto-export-server).
+
+type HaeEntry = Record<string, unknown>;
+type HaeMetric = { name?: unknown; units?: unknown; data?: unknown };
+
+const HAE_FIELDS: Record<string, { metric: string; agg: Agg }> = {
+  step_count: { metric: "steps", agg: "sum" },
+  active_energy: { metric: "activeKcal", agg: "sum" },
+  heart_rate_variability: { metric: "hrv", agg: "avg" },
+  resting_heart_rate: { metric: "restingHr", agg: "avg" },
+  blood_oxygen_saturation: { metric: "spo2", agg: "avg" },
+  respiratory_rate: { metric: "respiratoryRate", agg: "avg" },
+  apple_sleeping_wrist_temperature: { metric: "skinTemp", agg: "avg" },
+};
+
+export function isHealthAutoExport(body: Record<string, unknown>): boolean {
+  const data = body.data as { metrics?: unknown; workouts?: unknown } | undefined;
+  return Boolean(data && typeof data === "object" && (Array.isArray(data.metrics) || Array.isArray(data.workouts)));
+}
+
+/** The phone sends local timestamps ("2026-11-29 07:10:00 +1100"), so the first ten characters are my calendar day. */
+function haeDay(value: unknown): string | null {
+  const s = String(value ?? "").trim();
+  if (/Z$/i.test(s)) {
+    const d = new Date(s);
+    return Number.isNaN(d.getTime()) ? null : toDay(d);
+  }
+  return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : null;
+}
+
+const num = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v)) ? Number(v) : NaN);
+
+export function parseHealthAutoExport(body: Record<string, unknown>) {
+  const list = ((body.data as { metrics?: unknown } | undefined)?.metrics ?? []) as HaeMetric[];
+  const provider = "apple_health";
+  const samples = new Map<string, { metric: string; agg: Agg; date: string; values: number[] }>();
+  const push = (metric: string, agg: Agg, date: string, value: number) => {
+    if (!Number.isFinite(value)) return;
+    const key = `${date}|${metric}`;
+    if (!samples.has(key)) samples.set(key, { metric, agg, date, values: [] });
+    samples.get(key)!.values.push(value);
+  };
+  const weightByDay = new Map<string, number>();
+
+  for (const m of Array.isArray(list) ? list : []) {
+    const name = String(m?.name ?? "").toLowerCase();
+    const units = String(m?.units ?? "").toLowerCase();
+    const entries = (Array.isArray(m?.data) ? m.data : []) as HaeEntry[];
+
+    if (name === "sleep_analysis") {
+      const toMin = (v: unknown) => (Number.isFinite(num(v)) ? num(v) * (units.startsWith("min") ? 1 : 60) : 0);
+      for (const e of entries) {
+        if (typeof e.value === "string") {
+          // One entry per sleep stage (aggregation off).
+          const stage = e.value.toLowerCase();
+          const date = haeDay(e.endDate ?? e.date);
+          if (!date || stage.includes("awake") || stage.includes("bed")) continue;
+          push("sleepMinutes", "sum", date, toMin(e.qty));
+          if (stage.includes("deep")) push("sleepDeepMinutes", "sum", date, toMin(e.qty));
+          if (stage.includes("rem")) push("sleepRemMinutes", "sum", date, toMin(e.qty));
+          continue;
+        }
+        // One entry per night. The night belongs to the day I woke up.
+        const date = haeDay(e.sleepEnd ?? e.date);
+        if (!date) continue;
+        const [core, deep, rem, asleep, total] = [e.core, e.deep, e.rem, e.asleep, e.totalSleep].map(toMin);
+        const stages = core + deep + rem;
+        // "asleep" is the whole night on some versions and only the unstaged part on others.
+        const minutes = total > 0 ? total : asleep >= stages * 0.95 ? asleep : asleep + stages;
+        if (minutes > 0) push("sleepMinutes", "sum", date, minutes);
+        if (deep > 0) push("sleepDeepMinutes", "sum", date, deep);
+        if (rem > 0) push("sleepRemMinutes", "sum", date, rem);
+      }
+      continue;
+    }
+
+    if (name === "weight_body_mass") {
+      for (const e of entries) {
+        const date = haeDay(e.date);
+        const kg = num(e.qty) * (units.startsWith("lb") ? 0.45359237 : 1);
+        if (date && Number.isFinite(kg)) weightByDay.set(date, Math.round(kg * 100) / 100); // last reading of the day wins
+      }
+      continue;
+    }
+
+    const field = HAE_FIELDS[name];
+    if (!field) continue;
+    for (const e of entries) {
+      const date = haeDay(e.date);
+      let v = num(e.qty);
+      if (!date || !Number.isFinite(v)) continue;
+      if (field.metric === "activeKcal" && units === "kj") v /= 4.184;
+      if (field.metric === "spo2" && v <= 1) v *= 100;
+      if (field.metric === "skinTemp" && units.includes("f")) v = ((v - 32) * 5) / 9;
+      push(field.metric, field.agg, date, v);
+    }
+  }
+
+  const metrics = [...samples.values()]
+    .map((s) => ({ date: s.date, provider, metric: s.metric, value: Math.round(combine(s.values, s.agg) * 100) / 100, unit: METRIC_UNITS[s.metric] ?? "" }))
+    .filter((m) => m.value > 0 && !(m.metric.startsWith("sleep") && m.value >= 24 * 60));
+  const weights = [...weightByDay].map(([date, weightKg]) => ({ date, weightKg }));
+  const days = [...new Set([...metrics.map((m) => m.date), ...weights.map((w) => w.date)])].sort();
+  return { provider, metrics, weights, days };
 }

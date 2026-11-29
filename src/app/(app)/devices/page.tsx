@@ -29,7 +29,7 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
   const adapters = listProviders();
   const [shortcut, lastShortcut, rows, metrics, workouts] = await Promise.all([
     db.userSettings.findUnique({ where: { id: 1 }, select: { ingestTokenHash: true } }),
-    db.wearableRawImport.findFirst({ where: { fileName: "iPhone Shortcut" }, orderBy: { id: "desc" }, select: { createdAt: true } }),
+    db.wearableRawImport.findFirst({ where: { fileName: { in: ["iPhone Shortcut", "Health Auto Export"] } }, orderBy: { id: "desc" }, select: { createdAt: true } }),
     db.wearableProvider.findMany(),
     getDailyMetrics(addDays(date, -29), date),
     db.importedWorkout.findMany({ orderBy: { startAt: "desc" }, take: 6 }),

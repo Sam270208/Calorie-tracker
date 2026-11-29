@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Check, Copy, Smartphone } from "lucide-react";
+import { Check, Copy, ExternalLink, Smartphone } from "lucide-react";
 import { Badge, Button } from "@/components/ui";
 import { createIngestToken, revokeIngestToken } from "./actions";
 
@@ -28,10 +28,18 @@ function CopyRow({ label, value }: { label: string; value: string }) {
   );
 }
 
+const APP_STORE = "https://apps.apple.com/app/health-auto-export-json-csv/id1115567069";
+
+// Health Auto Export fills in a whole automation from one link (its documented
+// "com.HealthExport://automation" scheme), so setup is a single tap.
+const appLink = (url: string, token: string) =>
+  `com.HealthExport://automation?url=${url}&name=Ember&headers=x-ember-token,${token}` +
+  "&format=json&datatype=healthmetrics&aggregatedata=true&interval=days&syncinterval=hours&syncquantity=1&enabled=true";
+
 /**
- * Daily automatic sync from Apple Health through an iPhone Shortcut. This is
- * the route for Luna Ring data until Luna opens its API: the ring writes to
- * Apple Health, and the Shortcut posts the day's numbers here.
+ * Automatic sync from Apple Health. This is the route for Luna Ring data until
+ * Luna opens its API: the ring writes to Apple Health, and either the Health
+ * Auto Export app or a hand-built Shortcut posts the numbers here.
  */
 export function ShortcutSetup({ connected, lastSync }: { connected: boolean; lastSync: string | null }) {
   const [token, setToken] = useState<string | null>(null);
@@ -47,8 +55,8 @@ export function ShortcutSetup({ connected, lastSync }: { connected: boolean; las
         <Badge tone={connected ? "accent" : "neutral"}>{connected ? "Token active" : "Not set up"}</Badge>
       </div>
       <p className="text-[15px] text-muted">
-        An iPhone Shortcut can send your sleep, HRV, resting heart rate, steps and weight here every morning. Your Luna Ring and Hume Band both write to Apple Health, so this
-        covers them without waiting for an API.
+        Your iPhone can send your sleep, HRV, resting heart rate, steps and weight here on its own. Your Luna Ring and Hume Band both write to Apple Health, so this covers
+        them without waiting for an API.
       </p>
       {lastSync && <p className="mt-2 text-[13px] text-faint">Last received: {lastSync}</p>}
 
@@ -61,7 +69,7 @@ export function ShortcutSetup({ connected, lastSync }: { connected: boolean; las
             variant="ghost"
             disabled={pending}
             onClick={() => {
-              if (confirm("Turn off the Shortcut token? The Shortcut will stop syncing until you create a new one."))
+              if (confirm("Turn off the token? Syncing stops until you create a new one."))
                 start(async () => {
                   await revokeIngestToken();
                   setToken(null);
@@ -75,14 +83,42 @@ export function ShortcutSetup({ connected, lastSync }: { connected: boolean; las
 
       {token && (
         <div className="mt-4 space-y-3 rounded-2xl bg-accent/10 p-4">
-          <p className="text-[14px] font-medium text-accent-soft">Copy this token now. It is shown only once.</p>
+          <p className="text-[14px] font-medium text-accent-soft">Your token is ready. It is shown only once.</p>
+          <a href={appLink(url, token)} className="flex h-11 items-center justify-center gap-2 rounded-full bg-accent px-5 text-[15px] font-semibold text-[#1c1100]">
+            Set it up in Health Auto Export <ExternalLink size={15} aria-hidden />
+          </a>
+          <p className="text-[13px] text-muted">Building a Shortcut instead? Copy these two.</p>
           <CopyRow label="Token" value={token} />
           <CopyRow label="URL" value={url} />
         </div>
       )}
 
-      <details className="mt-4 border-t border-line pt-3">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center text-[15px] font-medium">How to build the Shortcut (about 10 minutes, once)</summary>
+      <details className="mt-4 border-t border-line pt-3" open>
+        <summary className="flex min-h-11 cursor-pointer list-none items-center text-[15px] font-medium">Easiest: the Health Auto Export app (about 2 minutes)</summary>
+        <ol className="mt-2 list-decimal space-y-2.5 pl-5 text-[14px] leading-relaxed text-muted">
+          <li>
+            Install{" "}
+            <a href={APP_STORE} target="_blank" rel="noreferrer" className="font-medium text-accent-soft underline-offset-2 hover:underline">
+              Health Auto Export
+            </a>{" "}
+            from the App Store, open it once and allow it to read your Health data.
+          </li>
+          <li>
+            Come back here on your iPhone, tap <b className="text-fg">{connected ? "Create a new token" : "Create my token"}</b>, then{" "}
+            <b className="text-fg">Set it up in Health Auto Export</b>. The app opens with everything filled in.
+          </li>
+          <li>
+            In the app, check the automation is switched on and save it. Tap <b className="text-fg">Manual Export</b> once to send your first numbers; they appear on this page.
+          </li>
+        </ol>
+        <p className="mt-3 text-[13px] text-faint">
+          Sending data automatically is part of that app&apos;s paid Premium tier, after a free trial. It is a separate app from a different developer, so check its price in the
+          App Store first. The Shortcut below is free.
+        </p>
+      </details>
+
+      <details className="mt-1 border-t border-line pt-3">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center text-[15px] font-medium">Free: build a Shortcut yourself (about 10 minutes, once)</summary>
         <ol className="mt-2 list-decimal space-y-2.5 pl-5 text-[14px] leading-relaxed text-muted">
           <li>
             Open the <b className="text-fg">Shortcuts</b> app, tap <b className="text-fg">+</b>, and name it “Sync to Ember”.
