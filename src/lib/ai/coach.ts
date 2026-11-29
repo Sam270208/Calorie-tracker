@@ -130,6 +130,7 @@ export async function buildCoachContext(plan: PlanState) {
       heightCm: settings.heightCm,
       goal: settings.goal,
       targetRateKgPerWeek: settings.targetRateKg,
+      goalWeightKg: settings.goalWeightKg,
       usualTrainingWeekdays: program ? trainingWeekdays(settings.trainingDays, program.daysPerWeek).map((d) => ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d]) : [],
       notesFromMe: settings.coachNotes || null,
     },

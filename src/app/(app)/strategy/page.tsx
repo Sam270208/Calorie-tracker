@@ -73,7 +73,14 @@ export default async function StrategyPage() {
 
       <SectionTitle>Where you are</SectionTitle>
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <Tile label="Goal" icon={<Target size={15} aria-hidden />} color="var(--color-protein)" sub={s.rate != null ? `Trend is ${fmtRate(s.rate)} kg / wk` : "Needs a week of weigh-ins"}>
+        <Tile label="Goal" icon={<Target size={15} aria-hidden />} color="var(--color-protein)" sub={
+            settings.goalWeightKg != null
+              ? `${Math.abs(settings.goalWeightKg - s.currentWeight).toFixed(1)} kg to go to ${settings.goalWeightKg.toFixed(1)} kg`
+              : s.rate != null
+                ? `Trend is ${fmtRate(s.rate)} kg / wk`
+                : "Needs a week of weigh-ins"
+          }
+        >
           <Figure value={goalFigure} unit={settings.goal === "maintain" ? undefined : "kg / wk"} />
         </Tile>
         <Tile label="Trend weight" icon={<Scale size={15} aria-hidden />} color="var(--color-protein)" href="/progress" sub={s.hasWeighIns ? "From your weigh-ins" : "From settings"}>

@@ -169,8 +169,8 @@ export default async function WorkoutsPage({ searchParams }: { searchParams: Pro
         </Disclosure>
       </div>
 
-      <SectionTitle action={<span className="text-[13px] text-faint">Last 7 days</span>}>Muscles trained</SectionTitle>
-      <MuscleMapCard />
+      <SectionTitle action={<span className="text-[13px] text-faint">Fades when you rest</span>}>Muscles trained</SectionTitle>
+      <MuscleMapCard fade />
 
       <SectionTitle
         action={

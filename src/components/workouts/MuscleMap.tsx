@@ -78,10 +78,15 @@ const BACK: { key: MuscleKey; pts: Pt[] }[] = [
   { key: "calves", pts: [[11.5, 331], [22, 327], [33, 330], [38.5, 348], [37, 366], [30, 386], [23, 400], [16.5, 398], [11.5, 377], [9.5, 353]] },
 ];
 
-function fillFor(level: number): string {
+/**
+ * Colour for a level. Normally anything trained at all starts at a clear blue;
+ * with `smooth` the colour runs all the way down to grey, so a fading muscle
+ * keeps getting fainter instead of stopping at a floor.
+ */
+function fillFor(level: number, smooth = false): string {
   if (level <= 0.001) return REST;
-  const t = Math.max(0.12, Math.min(1, level));
-  const hi = RAMP.findIndex(([stop]) => stop >= t);
+  const t = Math.max(smooth ? 0.004 : 0.12, Math.min(1, level));
+  const hi = Math.max(1, RAMP.findIndex(([stop]) => stop >= t));
   const [t0, c0] = RAMP[hi - 1];
   const [t1, c1] = RAMP[hi];
   const k = (t - t0) / (t1 - t0);
@@ -89,7 +94,7 @@ function fillFor(level: number): string {
   return `rgb(${c[0]} ${c[1]} ${c[2]})`;
 }
 
-function Figure({ cx, view, levels, title }: { cx: number; view: "front" | "back"; levels: Record<string, number>; title: (k: MuscleKey) => string }) {
+function Figure({ cx, view, levels, title, smooth }: { cx: number; view: "front" | "back"; levels: Record<string, number>; title: (k: MuscleKey) => string; smooth?: boolean }) {
   const muscles = view === "front" ? FRONT : BACK;
   return (
     <g>
@@ -113,7 +118,7 @@ function Figure({ cx, view, levels, title }: { cx: number; view: "front" | "back
       {muscles.map((m, i) => {
         const level = levels[m.key] ?? 0;
         return (
-          <g key={i} className="muscle" fill={fillFor(level)} filter={level >= 0.8 ? "url(#muscle-glow)" : undefined}>
+          <g key={i} className="muscle" fill={fillFor(level, smooth)} filter={level >= 0.8 ? "url(#muscle-glow)" : undefined}>
             <title>{title(m.key)}</title>
             <path d={side(m.pts, cx, 1)} />
             <path d={side(m.pts, cx, -1)} />
@@ -124,7 +129,7 @@ function Figure({ cx, view, levels, title }: { cx: number; view: "front" | "back
   );
 }
 
-export function MuscleMap({ levels, sets, className }: { levels: Record<string, number>; sets?: Record<string, number>; className?: string }) {
+export function MuscleMap({ levels, sets, className, smooth }: { levels: Record<string, number>; sets?: Record<string, number>; className?: string; smooth?: boolean }) {
   const title = (k: MuscleKey) => {
     const n = sets?.[k];
     if (n != null) return `${MUSCLE_LABEL[k]}: ${Math.round(n * 10) / 10} ${n === 1 ? "set" : "sets"}`;
@@ -145,8 +150,8 @@ export function MuscleMap({ levels, sets, className }: { levels: Record<string, 
         </filter>
       </defs>
       <style>{`.muscle{transition:opacity .15s}.muscle:hover{opacity:.82}`}</style>
-      <Figure cx={100} view="front" levels={levels} title={title} />
-      <Figure cx={300} view="back" levels={levels} title={title} />
+      <Figure cx={100} view="front" levels={levels} title={title} smooth={smooth} />
+      <Figure cx={300} view="back" levels={levels} title={title} smooth={smooth} />
     </svg>
   );
 }
