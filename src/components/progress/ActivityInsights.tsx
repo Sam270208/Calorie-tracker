@@ -3,6 +3,7 @@ import { Dumbbell, Flame, Footprints, Scale, UtensilsCrossed, Watch, type Lucide
 import { BarChart } from "@/components/charts";
 import { EmptyState, LinkButton, SectionTitle, fmt } from "@/components/ui";
 import { db } from "@/lib/db";
+import { kcalToKj } from "@/lib/energy";
 import { addDays, fmtDay, rangeDays, relativeDay, today } from "@/lib/dates";
 import { getDayTotals } from "@/lib/nutrition-data";
 import { getDailyMetrics } from "@/lib/wearables/read";
@@ -30,7 +31,8 @@ export async function ActivityInsights() {
   const days = rangeDays(from, day);
   const series = (k: string) => days.filter((d) => metrics.get(d)?.[k] != null).map((d) => ({ x: d, y: Math.round(metrics.get(d)![k]) }));
   const steps = series("steps");
-  const energy = series("activeKcal");
+  // Stored in kcal, shown in kJ.
+  const energy = series("activeKcal").map((d) => ({ x: d.x, y: Math.round(kcalToKj(d.y)) }));
 
   // Weekly split by workout: sessions and sets per workout name (Push / Pull / Legs for a PPL program).
   const byType = new Map<string, { sessions: number; sets: number }>();
@@ -88,7 +90,7 @@ export async function ActivityInsights() {
     <div>
       <SectionTitle>Last 30 days</SectionTitle>
       <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
-        {chart("Active energy", <Flame size={15} aria-hidden />, "var(--color-accent-soft)", "#ff9f0a", energy, " kcal")}
+        {chart("Active energy", <Flame size={15} aria-hidden />, "var(--color-accent-soft)", "#ff9f0a", energy, " kJ")}
         {chart("Steps", <Footprints size={15} aria-hidden />, "var(--color-carbs)", "#30d158", steps, " steps")}
       </div>
 

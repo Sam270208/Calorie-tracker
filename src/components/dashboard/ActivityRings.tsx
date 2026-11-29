@@ -1,5 +1,6 @@
 import { Footprints } from "lucide-react";
 import { fmt } from "@/components/ui";
+import { kcalToKj } from "@/lib/energy";
 
 export type ActivityRing = { label: string; value: number; max: number; color: string; display: string };
 
@@ -46,6 +47,7 @@ export function ActivityCard({
   recentAvg: number | null;
   /** Expenditure adjustment from steps, already worked out elsewhere. */
   kcal: number | null;
+  /** Stored in kcal, shown in kJ. */
   activeKcal: number | null;
   activeUsual: number | null;
 }) {
@@ -78,8 +80,8 @@ export function ActivityCard({
           <div className="tile-tint px-3 py-3" style={{ "--tint": "100 210 255" } as React.CSSProperties}>
             <div className="text-[12px] font-semibold text-protein">Active energy</div>
             <div className="num mt-1 text-[26px] font-semibold leading-none">
-              {activeKcal != null ? fmt(activeKcal) : "–"}
-              {activeKcal != null && <span className="ml-1 font-sans text-[12px] font-medium tracking-normal text-muted">kcal</span>}
+              {activeKcal != null ? fmt(kcalToKj(activeKcal)) : "–"}
+              {activeKcal != null && <span className="ml-1 font-sans text-[12px] font-medium tracking-normal text-muted">kJ</span>}
             </div>
           </div>
         </div>
@@ -91,7 +93,7 @@ export function ActivityCard({
   const rings: ActivityRing[] = [];
   if (steps != null) rings.push({ label: stepsLabel, value: steps, max: usual, color: "#ff9f0a", display: fmt(steps) });
   if (recentAvg != null) rings.push({ label: "3-day average", value: recentAvg, max: usual, color: "#30d158", display: fmt(recentAvg) });
-  if (activeKcal != null && activeUsual != null) rings.push({ label: "Active energy", value: activeKcal, max: activeUsual, color: "#64d2ff", display: `${fmt(activeKcal)} kcal` });
+  if (activeKcal != null && activeUsual != null) rings.push({ label: "Active energy", value: activeKcal, max: activeUsual, color: "#64d2ff", display: `${fmt(kcalToKj(activeKcal))} kJ` });
 
   return (
     <section className="card flex h-full flex-col p-4 sm:p-5">
@@ -111,7 +113,7 @@ export function ActivityCard({
           {activeKcal != null && activeUsual == null && (
             <div className="flex items-baseline justify-between gap-2">
               <dt className="text-[13px] text-muted">Active energy</dt>
-              <dd className="num shrink-0 text-[15px] font-semibold">{fmt(activeKcal)} kcal</dd>
+              <dd className="num shrink-0 text-[15px] font-semibold">{fmt(kcalToKj(activeKcal))} kJ</dd>
             </div>
           )}
         </dl>
