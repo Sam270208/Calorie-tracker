@@ -5,7 +5,7 @@ import { hasDatabase } from "@/lib/db";
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
-// Ask the coach. Behind the password gate like every other route (see proxy.ts).
+// Ask the coach.
 export async function POST(request: Request) {
   if (!hasDatabase()) return NextResponse.json({ error: "No database configured" }, { status: 503 });
   let turns: ChatTurn[];

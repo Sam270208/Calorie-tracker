@@ -11,6 +11,10 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // The app used to open on a password screen; old bookmarks land on the dashboard.
+  async redirects() {
+    return [{ source: "/login", destination: "/", permanent: false }];
+  },
   experimental: {
     serverActions: { bodySizeLimit: "4mb" },
     // Screens already loaded stay in the browser's memory for a few minutes, so going
