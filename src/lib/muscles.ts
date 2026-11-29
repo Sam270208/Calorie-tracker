@@ -68,3 +68,11 @@ export function toLevels(load: MuscleLoad, fullAt = 12): MuscleLoad {
   for (const k of MUSCLE_KEYS) levels[k] = Math.max(0, Math.min(1, load[k] / fullAt));
   return levels;
 }
+
+/** On the fading map a muscle's colour halves every this many days without training it. */
+export const FADE_HALF_LIFE_DAYS = 3;
+
+/** How much of a set is still "on the map" this many days after it was done (1 on the day, halving every half-life). */
+export function fadeFactor(daysAgo: number, halfLife = FADE_HALF_LIFE_DAYS): number {
+  return 0.5 ** (Math.max(0, daysAgo) / halfLife);
+}

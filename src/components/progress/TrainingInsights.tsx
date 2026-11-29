@@ -106,7 +106,7 @@ export async function TrainingInsights({ weeks = 12 }: { weeks?: number }) {
 
   return (
     <div>
-      <SectionTitle action={<span className="text-[13px] text-faint">Last 28 days</span>}>Muscles trained</SectionTitle>
+      <SectionTitle action={<span className="text-[13px] text-faint">Sets, last 28 days</span>}>Muscles trained</SectionTitle>
       <MuscleMapCard days={28} />
       <SectionTitle>Volume and strength</SectionTitle>
       <div className="space-y-3 sm:space-y-4">
