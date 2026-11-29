@@ -61,6 +61,9 @@ export default async function SettingsPage() {
                 ))}
               </Select>
             </Field>
+            <Field label="Goal weight (kg)" hint="Optional. Leave blank for none">
+              <Input name="goalWeightKg" inputMode="decimal" defaultValue={s.goalWeightKg ?? ""} placeholder="e.g. 75" />
+            </Field>
             <Field label="Day-to-day activity" hint="Only used for the starting estimate">
               <Select name="activityFactor" defaultValue={String(s.activityFactor)}>
                 <option value="1.2">Mostly sitting</option>
@@ -78,7 +81,7 @@ export default async function SettingsPage() {
                 ))}
               </Select>
             </Field>
-            <Field label="Protein (g per kg)" className="col-span-2 sm:col-span-1">
+            <Field label="Protein (g per kg)">
               <Input name="proteinPerKg" inputMode="decimal" defaultValue={s.proteinPerKg} />
             </Field>
             {s.onboarded && (

@@ -136,6 +136,12 @@ async function WeightTab({ range }: { range?: string }) {
             <dd className="text-[15px] font-semibold">{s.rate != null ? `${sign(s.rate, 2)} kg` : "–"}</dd>
             <dt className="font-sans text-[12px] text-faint">This range</dt>
             <dd className="text-[15px] font-semibold">{change != null ? `${sign(change, 1)} kg` : "–"}</dd>
+            {s.settings.goalWeightKg != null && (
+              <>
+                <dt className="font-sans text-[12px] text-faint">To goal</dt>
+                <dd className="text-[15px] font-semibold">{sign(s.settings.goalWeightKg - s.currentWeight, 1)} kg</dd>
+              </>
+            )}
           </dl>
         </div>
         <Responsive>

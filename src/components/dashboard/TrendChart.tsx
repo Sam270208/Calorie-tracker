@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Area, ComposedChart, Line, ResponsiveContainer, Scatter, Tooltip, XAxis, YAxis, useActiveTooltipLabel, useIsTooltipActive } from "recharts";
+import { Area, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Scatter, Tooltip, XAxis, YAxis, useActiveTooltipLabel, useIsTooltipActive } from "recharts";
 import { cx, fmt } from "@/components/ui";
 
 export type TrendPoint = { date: string; weight: number | null; trend: number | null; burn: number | null };
@@ -9,6 +9,7 @@ export type TrendPoint = { date: string; weight: number | null; trend: number | 
 const AXIS = "rgb(235 235 245 / 0.44)";
 const WEIGHT = "#64d2ff";
 const BURN = "#ff9f0a";
+const GOAL = "#bf5af2";
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const short = (d: string) => `${Number(d.slice(8))} ${MONTHS[Number(d.slice(5, 7)) - 1]}`;
 
@@ -27,7 +28,7 @@ export function ScrubSync({ onChange }: { onChange: (label: string | null) => vo
  * overlaid on its own scale once there is enough data to estimate it.
  * Drag across the chart and the figures above it follow the day under your finger.
  */
-export function TrendChart({ points, height = 170 }: { points: TrendPoint[]; height?: number }) {
+export function TrendChart({ points, height = 170, goalKg }: { points: TrendPoint[]; height?: number; goalKg?: number | null }) {
   const [at, setAt] = useState<string | null>(null);
   const hasBurn = points.filter((p) => p.burn != null).length >= 3;
   const withTrend = points.filter((p) => p.trend != null);
@@ -36,6 +37,14 @@ export function TrendChart({ points, height = 170 }: { points: TrendPoint[]; hei
   const shown = picked ?? latest;
   const lastBurn = [...points].reverse().find((p) => p.burn != null)?.burn ?? null;
   const burnShown = picked ? picked.burn : lastBurn;
+
+  // The goal is drawn as a line only when it is close enough to share the chart
+  // without flattening the trend. Further away, the strip under the chart carries it.
+  const kgs = points.flatMap((p) => [p.trend, p.weight]).filter((v): v is number => v != null);
+  const lo = Math.min(...kgs);
+  const hi = Math.max(...kgs);
+  const reach = Math.max(1, hi - lo) * 1.2;
+  const goalLine = goalKg != null && kgs.length > 0 && goalKg >= lo - reach && goalKg <= hi + reach ? goalKg : null;
 
   if (withTrend.length < 2) {
     return <div className="grid place-items-center rounded-2xl bg-white/3 text-[13px] text-faint" style={{ height }}>No data yet. Log a couple of weigh-ins.</div>;
@@ -80,6 +89,7 @@ export function TrendChart({ points, height = 170 }: { points: TrendPoint[]; hei
             {/* A wide scale, so small day-to-day changes in expenditure are not exaggerated. */}
             <YAxis yAxisId="kcal" hide orientation="right" domain={[(min: number) => Math.floor(min * 0.72), (max: number) => Math.ceil(max * 1.04)]} />
             <Tooltip content={() => null} cursor={{ stroke: "rgb(255 255 255 / 0.35)", strokeWidth: 1 }} isAnimationActive={false} />
+            {goalLine != null && <ReferenceLine yAxisId="kg" y={goalLine} stroke={GOAL} strokeWidth={1.5} strokeDasharray="2 5" ifOverflow="extendDomain" />}
             <Area yAxisId="kg" type="monotone" dataKey="trend" stroke={WEIGHT} strokeWidth={2.5} fill="url(#trend-fill)" connectNulls isAnimationActive={false} activeDot={{ r: 5, fill: WEIGHT, stroke: "#07080a", strokeWidth: 2 }} dot={false} />
             <Scatter yAxisId="kg" dataKey="weight" fill="rgb(235 235 245 / 0.42)" isAnimationActive={false} shape={<Dot />} />
             {hasBurn && <Line yAxisId="kcal" type="monotone" dataKey="burn" stroke={BURN} strokeWidth={2} strokeDasharray="5 4" dot={false} connectNulls isAnimationActive={false} activeDot={{ r: 4, fill: BURN, stroke: "#07080a", strokeWidth: 2 }} />}
@@ -98,6 +108,11 @@ export function TrendChart({ points, height = 170 }: { points: TrendPoint[]; hei
         {hasBurn && (
           <span className="inline-flex items-center gap-1.5">
             <span className="h-0 w-4 border-t-2 border-dashed" style={{ borderColor: BURN }} /> Expenditure
+          </span>
+        )}
+        {goalLine != null && (
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-0 w-4 border-t-2 border-dotted" style={{ borderColor: GOAL }} /> Goal
           </span>
         )}
         <span className="ml-auto">Drag to read a day</span>

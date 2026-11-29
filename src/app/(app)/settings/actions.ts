@@ -15,6 +15,9 @@ const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n
 export async function saveProfile(fd: FormData) {
   const before = await db.userSettings.findUniqueOrThrow({ where: { id: 1 } });
   const goal = ["lose", "gain", "maintain"].includes(String(fd.get("goal"))) ? String(fd.get("goal")) : "maintain";
+  // Optional: blank clears it.
+  const rawGoalWeight = num(fd, "goalWeightKg", NaN);
+  const goalWeightKg = Number.isFinite(rawGoalWeight) && rawGoalWeight > 0 ? clamp(rawGoalWeight, 30, 300) : null;
   const data = {
     name: String(fd.get("name") ?? "").trim(),
     sex: fd.get("sex") === "female" ? "female" : "male",
@@ -23,12 +26,19 @@ export async function saveProfile(fd: FormData) {
     weightKg: clamp(num(fd, "weightKg", before.weightKg), 30, 300),
     goal,
     targetRateKg: clamp(num(fd, "targetRateKg", before.targetRateKg), 0, 1.5),
+    goalWeightKg,
     activityFactor: clamp(num(fd, "activityFactor", before.activityFactor), 1.2, 2.2),
     checkInDay: Math.round(clamp(num(fd, "checkInDay", before.checkInDay), 0, 6)),
     proteinPerKg: clamp(num(fd, "proteinPerKg", before.proteinPerKg), 0.8, 3.5),
     onboarded: true,
   };
   await db.userSettings.update({ where: { id: 1 }, data });
+
+  // A new goal weight starts its progress from my trend weight today.
+  if (goalWeightKg !== before.goalWeightKg) {
+    const goalStartKg = goalWeightKg == null ? null : (await getNutritionState()).currentWeight;
+    await db.userSettings.update({ where: { id: 1 }, data: { goalStartKg } });
+  }
 
   // First save, or a change of goal: set fresh targets straight away from the
   // current expenditure estimate. Otherwise targets only move at check-ins.

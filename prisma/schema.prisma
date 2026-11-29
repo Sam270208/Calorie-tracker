@@ -20,6 +20,8 @@ model UserSettings {
   weightKg         Float   @default(75) // starting / fallback weight
   goal             String  @default("maintain") // lose | gain | maintain
   targetRateKg     Float   @default(0.5) // kg per week, always positive
+  goalWeightKg     Float? // optional finish line. Targets still come from goal + rate
+  goalStartKg      Float? // trend weight on the day the goal weight was set, for progress
   activityFactor   Float   @default(1.4)
   checkInDay       Int     @default(1) // 0 = Sunday … 6 = Saturday
   proteinPerKg     Float   @default(1.6)

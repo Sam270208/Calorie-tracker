@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Activity, ChevronRight, Flame, HeartPulse, Moon, Scale, Sparkles } from "lucide-react";
+import { Activity, ChevronRight, Flame, HeartPulse, Moon, Scale, Sparkles, Target } from "lucide-react";
 import { ActivityCard } from "@/components/dashboard/ActivityRings";
 import { Customise } from "@/components/dashboard/Customise";
 import { HeartChart } from "@/components/dashboard/HeartChart";
@@ -11,10 +11,11 @@ import { TrendChart } from "@/components/dashboard/TrendChart";
 import { WeekAgenda } from "@/components/dashboard/WeekAgenda";
 import { GoalRings, WeekBars, type Goal } from "@/components/dashboard/WeekTiles";
 import { WeightInput } from "@/components/food/WeightInput";
-import { Figure, PageHeader, SectionTitle, Tile, fmt } from "@/components/ui";
+import { Figure, PageHeader, Ring, SectionTitle, Tile, fmt } from "@/components/ui";
 import { hasAI } from "@/lib/ai/client";
 import { db } from "@/lib/db";
 import { addDays, fmtDay, nowTime, rangeDays, today, weekStart } from "@/lib/dates";
+import { goalProgress } from "@/lib/goal";
 import { estimateTdee, trendOn } from "@/lib/nutrition";
 import { getNutritionState } from "@/lib/nutrition-data";
 import { syncPlan } from "@/lib/planner-data";
@@ -89,6 +90,9 @@ export default async function Dashboard() {
     return { date: d, weight: weighIn.get(d) ?? null, trend: t != null ? Math.round(t * 100) / 100 : null, burn: est?.status === "live" ? est.tdee : null };
   });
   const todayWeight = weighIn.get(day) ?? null;
+
+  // Goal weight: how far along, how far to go, and when at this pace.
+  const goalW = settings.goalWeightKg != null ? goalProgress({ goalKg: settings.goalWeightKg, startKg: settings.goalStartKg, currentKg: s.currentWeight, rate: s.rate, planRate: s.goalRate, today: day }) : null;
 
   // This week.
   const week = rangeDays(monday, addDays(monday, 6));
@@ -231,7 +235,33 @@ export default async function Dashboard() {
                 <ChevronRight size={16} />
               </Link>
             </div>
-            <TrendChart points={trendPoints} />
+            <TrendChart points={trendPoints} goalKg={settings.goalWeightKg} />
+            {goalW ? (
+              <Link href="/settings" className="mt-3 flex items-center gap-3 rounded-2xl bg-white/4 px-3 py-2.5 transition hover:bg-white/7" aria-label="Goal weight">
+                <Ring value={goalW.pct ?? 0} max={1} size={46} stroke={5} from="#bf5af2" to="#dc9cf8">
+                  <span className="num text-[11px] font-semibold leading-none">{goalW.pct != null ? `${Math.round(goalW.pct * 100)}%` : "–"}</span>
+                </Ring>
+                <span className="min-w-0 flex-1">
+                  <span className="num block truncate text-[15px] font-semibold">
+                    {goalW.reached ? "Goal reached" : `${goalW.toGoKg.toFixed(1)} kg to go`}
+                    <span className="ml-1.5 font-sans text-[13px] font-normal text-muted">{goalW.reached ? `${goalW.goalKg.toFixed(1)} kg` : `to ${goalW.goalKg.toFixed(1)} kg`}</span>
+                  </span>
+                  <span className="num block truncate text-[12px] text-faint">
+                    {goalW.reached
+                      ? "Switch your goal to Maintain to hold it"
+                      : goalW.eta
+                        ? `${goalW.basis === "pace" ? "On pace for" : "At your planned rate:"} ${fmtDay(goalW.eta, { day: "numeric", month: "short", year: "numeric" })}`
+                        : s.goalRate === 0
+                          ? "No date while your goal is Maintain"
+                          : "No date yet. Needs a steady trend towards it"}
+                  </span>
+                </span>
+              </Link>
+            ) : (
+              <Link href="/settings" className="mt-2 flex h-9 items-center gap-1.5 text-[13px] font-medium text-faint hover:text-fg">
+                <Target size={14} aria-hidden /> Set a goal weight <ChevronRight size={14} aria-hidden />
+              </Link>
+            )}
             <div className="mt-3 border-t border-line pt-3">
               <WeightInput key={`${day}-${todayWeight}`} date={day} weight={todayWeight} bare />
             </div>
