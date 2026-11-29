@@ -107,11 +107,33 @@ h3 {
     inset 0 1px 0 rgb(255 255 255 / 0.06);
 }
 
-/* Content surface */
+/*
+  Content surfaces, three levels so a screen is not one repeated box:
+  .card-hero  the one thing the screen is about. Tinted, slightly lifted.
+  .card       ordinary groups.
+  (none)      long lists of records sit straight on the page as plain rows.
+*/
 .card {
   background: var(--color-surface);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-card);
+}
+.card-hero {
+  --tint: 255 159 10;
+  background:
+    radial-gradient(120% 90% at 0% 0%, rgb(var(--tint) / 0.13), transparent 62%),
+    #15161b;
+  border: 1px solid rgb(var(--tint) / 0.16);
+  border-radius: var(--radius-card);
+}
+
+/* Plain list rows: hairline between, nothing around. */
+.rows > * + * {
+  border-top: 1px solid var(--color-line);
+}
+
+details > summary {
+  list-style: none;
 }
 
 .nav-active {

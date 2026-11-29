@@ -3,7 +3,7 @@ import { Activity, CalendarDays, Check, Dumbbell, Flame, Moon, Play, Scale, Slid
 import { Submit } from "@/components/client";
 import { AskCoach } from "@/components/coach/AskCoach";
 import { ApplyPlanButton, ChangeButtons, ReplanButton, ReviewButton } from "@/components/coach/CoachControls";
-import { Badge, Card, EmptyState, LinkButton, PageHeader, SectionTitle, Textarea, cx } from "@/components/ui";
+import { Badge, Card, Disclosure, EmptyState, LinkButton, PageHeader, SectionTitle, Textarea, cx } from "@/components/ui";
 import { hasAI } from "@/lib/ai/client";
 import { db } from "@/lib/db";
 import { addDays, fmtDay, rangeDays, relativeDay, toDay, weekday } from "@/lib/dates";
@@ -39,17 +39,12 @@ export default async function CoachPage() {
       <PageHeader
         eyebrow={`Week of ${fmtDay(monday, { day: "numeric", month: "long" })}`}
         title="Coach"
-        subtitle="Your week, replanned when life gets in the way, and reviewed against your training, food, weight and sleep."
         actions={<ReviewButton enabled={ai} hasReport={Boolean(report)} />}
       />
 
-      <div className="mb-3 sm:mb-4">
-        <AskCoach enabled={ai} />
-      </div>
-
       {/* This week */}
-      <section className="card p-5">
-        <div className="mb-4 flex items-center justify-between gap-3">
+      <section className="card p-4 sm:p-5">
+        <div className="mb-2 flex items-center justify-between gap-3">
           <h2 className="flex items-center gap-1.5 text-[13px] font-semibold text-carbs">
             <CalendarDays size={15} aria-hidden /> This week
           </h2>
@@ -69,12 +64,10 @@ export default async function CoachPage() {
                 const slot = items.filter((x) => x.date === d && x.status !== "skipped");
                 const isToday = d === day;
                 return (
-                  <li key={d} className={cx("flex min-h-[60px] items-center gap-3 py-2.5", i > 0 && "border-t border-line")}>
-                    <div className={cx("grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-center leading-none", isToday ? "bg-accent text-[#1c1100]" : "bg-raised")}>
-                      <div>
-                        <div className={cx("text-[10px] font-semibold uppercase", isToday ? "opacity-70" : "text-faint")}>{fmtDay(d, { weekday: "short" })}</div>
-                        <div className="num mt-0.5 text-[15px] font-semibold">{Number(d.slice(8))}</div>
-                      </div>
+                  <li key={d} className={cx("flex min-h-12 items-center gap-3 py-1.5", i > 0 && "border-t border-line")}>
+                    <div className={cx("flex h-8 w-[3.25rem] shrink-0 items-center justify-center gap-1 rounded-full leading-none", isToday ? "bg-accent text-[#1c1100]" : slot.length ? "bg-raised" : "text-faint")}>
+                      <span className={cx("text-[11px] font-semibold", isToday ? "opacity-70" : "text-faint")}>{fmtDay(d, { weekday: "short" })}</span>
+                      <span className="num text-[13px] font-semibold">{Number(d.slice(8))}</span>
                     </div>
                     <div className="min-w-0 flex-1">
                       {slot.length === 0 ? (
@@ -84,7 +77,7 @@ export default async function CoachPage() {
                           const wasMissed = s.status === "planned" && s.date < day;
                           return (
                             <div key={s.id} className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                              <span className={cx("truncate text-[15px] font-medium", s.status === "done" && "text-muted")}>{s.name}</span>
+                              <span className={cx("truncate text-[15px] font-semibold", s.status === "done" && "font-medium text-muted")}>{s.name}</span>
                               {s.status === "done" && (
                                 <span className="inline-flex items-center gap-1 text-[12px] font-medium text-carbs">
                                   <Check size={13} aria-hidden /> Done
@@ -158,6 +151,10 @@ export default async function CoachPage() {
         )}
       </section>
 
+      <div className="mt-3 sm:mt-4">
+        <AskCoach enabled={ai} />
+      </div>
+
       {/* Latest review */}
       <SectionTitle
         action={
@@ -179,14 +176,14 @@ export default async function CoachPage() {
         </EmptyState>
       ) : (
         <div className="space-y-3 sm:space-y-4">
-          <section className="card p-5">
-            <div className="mb-3 flex items-center justify-between gap-3">
+          <section className="card-hero p-4 sm:p-5">
+            <div className="mb-2.5 flex items-center justify-between gap-3">
               <h3 className="flex items-center gap-1.5 text-[13px] font-semibold text-accent-soft">
                 <Sparkles size={15} aria-hidden /> Coach
               </h3>
               <span className="text-[12px] text-faint">{relativeDay(toDay(report.createdAt))}</span>
             </div>
-            <p className="text-[22px] font-bold leading-snug tracking-[-0.02em]">{payload.headline}</p>
+            <p className="text-[20px] font-bold leading-snug tracking-[-0.02em]">{payload.headline}</p>
             <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">{payload.summary}</p>
           </section>
 
@@ -196,12 +193,12 @@ export default async function CoachPage() {
                 const a = AREA[ins.area] ?? { icon: Activity, color: "var(--color-muted)" };
                 const Icon = a.icon;
                 return (
-                  <section key={i} className="card p-5">
-                    <h3 className="mb-2 flex items-center gap-1.5 text-[13px] font-semibold capitalize" style={{ color: a.color }}>
+                  <section key={i} className="card p-4 sm:p-5">
+                    <h3 className="mb-1.5 flex items-center gap-1.5 text-[13px] font-semibold capitalize" style={{ color: a.color }}>
                       <Icon size={15} aria-hidden /> {ins.area}
                     </h3>
-                    <p className="text-[17px] font-semibold leading-snug">{ins.title}</p>
-                    <p className="mt-1.5 text-[14px] leading-relaxed text-muted">{ins.detail}</p>
+                    <p className="text-[15px] font-semibold leading-snug">{ins.title}</p>
+                    <p className="mt-1 text-[14px] leading-relaxed text-muted">{ins.detail}</p>
                   </section>
                 );
               })}
@@ -249,8 +246,7 @@ export default async function CoachPage() {
       )}
 
       {/* Preferences */}
-      <SectionTitle>What the coach should know</SectionTitle>
-      <Card>
+      <Disclosure title="What the coach should know" className="mt-6">
         <form action={saveCoachPrefs} className="space-y-4">
           <fieldset>
             <legend className="mb-2 text-[13px] font-medium text-muted">Days I usually train</legend>
@@ -278,7 +274,7 @@ export default async function CoachPage() {
             </Link>
           </div>
         </form>
-      </Card>
+      </Disclosure>
     </>
   );
 }

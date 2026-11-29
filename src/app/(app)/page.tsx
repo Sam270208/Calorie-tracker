@@ -5,7 +5,7 @@ import { Customise } from "@/components/dashboard/Customise";
 import { MorningCheck } from "@/components/dashboard/MorningCheck";
 import { TodayCard } from "@/components/dashboard/TodayCard";
 import { WeightInput } from "@/components/food/FoodLog";
-import { Figure, LinkButton, PageHeader, Tile, cx, fmt } from "@/components/ui";
+import { Figure, LinkButton, PageHeader, SectionTitle, Tile, cx, fmt } from "@/components/ui";
 import { hasAI } from "@/lib/ai/client";
 import { db } from "@/lib/db";
 import { addDays, fmtDay, rangeDays, today, weekStart } from "@/lib/dates";
@@ -24,21 +24,17 @@ const BODY = "var(--color-protein)";
 const TRAINING = "var(--color-carbs)";
 const RECOVERY = "var(--color-sleep)";
 
-function Banner({ title, text, href, cta }: { title: string; text: string; href: string; cta: string }) {
+/** One-line prompt at the top of the screen. The whole strip is the button. */
+function Banner({ title, href, cta }: { title: string; href: string; cta: string }) {
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-[22px] bg-accent/12 p-5">
-      <div className="min-w-0">
-        <h2 className="text-[17px] font-semibold">{title}</h2>
-        <p className="mt-0.5 text-[14px] text-muted">{text}</p>
-      </div>
-      <LinkButton href={href} variant="primary">
-        {cta}
-      </LinkButton>
-    </div>
+    <Link href={href} className="mb-3 flex min-h-[52px] items-center gap-3 rounded-2xl bg-accent/12 px-4 transition hover:bg-accent/18">
+      <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{title}</span>
+      <span className="flex shrink-0 items-center gap-0.5 text-[14px] font-semibold text-accent-soft">
+        {cta} <ChevronRight size={16} aria-hidden />
+      </span>
+    </Link>
   );
 }
-
-const Sub = ({ children }: { children: React.ReactNode }) => <p className="mt-2 text-[12px] leading-snug text-faint">{children}</p>;
 
 export default async function Dashboard() {
   const day = today();
@@ -60,7 +56,6 @@ export default async function Dashboard() {
   // Activity adjustment from steps (an expenditure modifier, shown separately).
   const steps = [...metrics].filter(([, m]) => m.steps != null).map(([date, m]) => ({ date, value: m.steps }));
   const activity = activityAdjustment({ steps, weightKg: s.currentWeight, today: day });
-  const burn = s.tdee + (activity?.kcal ?? 0);
 
   // Energy balance over the last 7 complete, fully logged days.
   const last7 = rangeDays(addDays(day, -7), addDays(day, -1))
@@ -91,6 +86,9 @@ export default async function Dashboard() {
   const sessionsThisWeek = sessions.filter((x) => x.date >= monday && x.finishedAt).length;
   const live = s.estimate.status === "live";
 
+  const trends = ["weight", "expenditure", "balance", "goal", "recovery"].some(show);
+  const thisWeek = ["training", "habits", "coach"].some(show);
+
   return (
     <>
       <PageHeader
@@ -99,23 +97,30 @@ export default async function Dashboard() {
         actions={<Customise hidden={[...hidden]} />}
       />
 
-      {!settings.onboarded && <Banner title="Welcome to Ember" text="Add your details and goal to get your starting calorie and macro targets." href="/settings" cta="Set up profile" />}
-      {s.checkInDue && <Banner title="Your weekly check-in is ready" text="Two quick steps to review last week and set next week's targets." href="/strategy/check-in" cta="Check in" />}
+      {!settings.onboarded && <Banner title="Add your details to get your targets" href="/settings" cta="Set up" />}
+      {s.checkInDue && <Banner title="Weekly check-in is ready" href="/strategy/check-in" cta="Check in" />}
 
-      {show("readiness") && <MorningCheck check={check} plan={plan} />}
-
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-12">
-        <div className="col-span-2 lg:col-span-7">
+      {/* Today: the two things I open the app for. Calories is the hero. */}
+      <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-12">
+        {show("readiness") && (
+          <div className="lg:col-span-5">
+            <MorningCheck check={check} plan={plan} />
+          </div>
+        )}
+        <div className={show("readiness") ? "lg:col-span-7" : "lg:col-span-12"}>
           <TodayCard eaten={s.todayTotals} targets={s.targets} date={day} aiEnabled={hasAI()} />
         </div>
+      </div>
 
+      {trends && <SectionTitle>Trends</SectionTitle>}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-12">
         {show("weight") && (
-          <section className="card col-span-2 flex flex-col p-5 lg:col-span-5">
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <h2 className="flex items-center gap-1.5 text-[13px] font-semibold" style={{ color: BODY }}>
+          <section className="card col-span-2 flex flex-col p-4 sm:p-5 lg:col-span-6 lg:row-span-2">
+            <div className="mb-2.5 flex items-center justify-between gap-2">
+              <h3 className="flex items-center gap-1.5 text-[13px] font-semibold" style={{ color: BODY }}>
                 <Scale size={15} aria-hidden /> Trend weight
-              </h2>
-              <Link href="/progress" aria-label="Weight history" className="-mr-1 grid h-7 w-7 place-items-center rounded-full text-faint hover:bg-white/8 hover:text-fg">
+              </h3>
+              <Link href="/progress" aria-label="Weight history" className="-mr-1.5 -mt-1.5 grid h-9 w-9 place-items-center rounded-full text-faint hover:bg-white/8 hover:text-fg">
                 <ChevronRight size={16} />
               </Link>
             </div>
@@ -127,9 +132,9 @@ export default async function Dashboard() {
                 !s.hasWeighIns && <span className="mb-1 text-[12px] text-faint">from settings</span>
               )}
             </div>
-            <div className="mt-3 flex-1">
+            <div className="mt-2 flex-1">
               <LineChart
-                height={150}
+                height={120}
                 unit=" kg"
                 series={[
                   { name: "Weigh-ins", color: "rgb(235 235 245 / 0.4)", dots: true, points: recent.map((p) => ({ x: p.date, y: p.weightKg })) },
@@ -144,72 +149,61 @@ export default async function Dashboard() {
         )}
 
         {show("expenditure") && (
-          <Tile label="Expenditure" icon={<Flame size={15} aria-hidden />} color={NUTRITION} href="/strategy" className="lg:col-span-3">
+          <Tile
+            label="Expenditure"
+            icon={<Flame size={15} aria-hidden />}
+            color={NUTRITION}
+            href="/strategy"
+            className="lg:col-span-3"
+            sub={live ? "From your own data" : s.tdeeSource === "last" ? "Last estimate" : "Starting estimate"}
+          >
             <Figure value={fmt(s.tdee)} unit="kcal" />
-            <Sub>{live ? "From your own data, updated daily" : s.tdeeSource === "last" ? "Holding your last estimate" : "Starting estimate. Sharpens after 2 to 3 weeks of logging"}</Sub>
           </Tile>
         )}
 
         {show("expenditure") && (
-          <Tile label="Activity" icon={<Footprints size={15} aria-hidden />} color={NUTRITION} href="/devices" className="lg:col-span-3">
+          <Tile
+            label="Activity"
+            icon={<Footprints size={15} aria-hidden />}
+            color={NUTRITION}
+            href="/devices"
+            className="lg:col-span-3"
+            sub={activity ? `${fmt(activity.recentAvg)} steps a day` : "Needs step data"}
+          >
             <Figure value={activity ? signed(activity.kcal) : "–"} unit={activity ? "kcal" : undefined} />
-            <Sub>{activity ? `${fmt(activity.recentAvg)} steps a day lately, ${fmt(activity.baselineAvg)} usual` : "Needs step data from a device"}</Sub>
           </Tile>
         )}
 
         {show("balance") && (
-          <Tile label="Balance" icon={<Activity size={15} aria-hidden />} color={NUTRITION} href="/progress?tab=nutrition" className="lg:col-span-3">
+          <Tile
+            label="Balance"
+            icon={<Activity size={15} aria-hidden />}
+            color={NUTRITION}
+            href="/progress?tab=nutrition"
+            className="lg:col-span-3"
+            sub={avg7 != null ? "7-day average" : "Log a few days of food"}
+          >
             <Figure value={avg7 != null ? signed(Math.round(avg7 - s.tdee)) : "–"} unit={avg7 != null ? "kcal" : undefined} />
-            <Sub>{avg7 != null ? `7-day average. Today so far ${signed(Math.round(s.todayTotals.kcal - burn))}` : "Log a few days of food"}</Sub>
           </Tile>
         )}
 
         {show("goal") && (
-          <Tile label="Goal pace" icon={<Target size={15} aria-hidden />} color={BODY} href="/strategy" className="lg:col-span-3">
+          <Tile
+            label="Goal pace"
+            icon={<Target size={15} aria-hidden />}
+            color={BODY}
+            href="/strategy"
+            className="lg:col-span-3"
+            sub={s.rate != null ? `Plan is ${fmtRate(s.goalRate)}` : "Needs a week of weigh-ins"}
+          >
             <Figure value={s.rate != null ? fmtRate(s.rate) : "–"} unit={s.rate != null ? "kg / wk" : undefined} />
-            <Sub>{s.rate != null ? `Plan is ${fmtRate(s.goalRate)} kg a week` : `Plan is ${fmtRate(s.goalRate)} kg a week. Needs a week of weigh-ins`}</Sub>
-          </Tile>
-        )}
-
-        {show("habits") && (
-          <Tile label="This week" icon={<CalendarCheck size={15} aria-hidden />} color={NUTRITION} className="col-span-2 lg:col-span-4">
-            <div className="space-y-3.5">
-              {(
-                [
-                  ["Weighed in", (d: string) => weighed.has(d)],
-                  ["Food logged", (d: string) => (s.intake.get(d) ?? 0) > 0],
-                ] as const
-              ).map(([label, has]) => (
-                <div key={label}>
-                  <div className="mb-2 flex justify-between text-[13px]">
-                    <span className="text-muted">{label}</span>
-                    <span className="num font-medium text-muted">{week.filter((d) => has(d)).length} of 7</span>
-                  </div>
-                  <div className="flex justify-between">
-                    {week.map((d) => (
-                      <span
-                        key={d}
-                        title={fmtDay(d)}
-                        className={cx(
-                          "grid h-8 w-8 place-items-center rounded-full text-[11px] font-semibold",
-                          has(d) ? "bg-accent/18 text-accent-soft" : "bg-white/6 text-faint",
-                          d === day && !has(d) && "ring-1 ring-inset ring-white/35",
-                        )}
-                      >
-                        {fmtDay(d, { weekday: "narrow" })}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
           </Tile>
         )}
 
         {show("recovery") && (
-          <Tile label="Sleep and recovery" icon={<Moon size={15} aria-hidden />} color={RECOVERY} href="/devices" className="col-span-2 lg:col-span-4">
+          <Tile label="Sleep and recovery" icon={<Moon size={15} aria-hidden />} color={RECOVERY} href="/devices" className="col-span-2 lg:col-span-12">
             {hasRecovery ? (
-              <div className="flex justify-between gap-3">
+              <div className="grid grid-cols-3 gap-3">
                 {(
                   [
                     ["Sleep", m.sleepMinutes != null ? fmtSleep(m.sleepMinutes) : "–", undefined],
@@ -218,29 +212,31 @@ export default async function Dashboard() {
                   ] as const
                 ).map(([label, value, unit]) => (
                   <div key={label} className="min-w-0">
-                    <div className="whitespace-nowrap"><Figure value={value} unit={unit} size="sm" /></div>
-                    <div className="mt-1.5 truncate text-[12px] text-faint">{label}</div>
+                    <div className="truncate text-[12px] text-faint">{label}</div>
+                    <div className="mt-1 whitespace-nowrap"><Figure value={value} unit={unit} size="sm" /></div>
                   </div>
                 ))}
               </div>
             ) : (
-              <p className="text-[14px] text-muted">No sleep or HRV for last night yet. Import from your devices or type it in.</p>
+              <p className="text-[14px] text-muted">Nothing for last night yet.</p>
             )}
           </Tile>
         )}
+      </div>
 
+      {thisWeek && <SectionTitle>This week</SectionTitle>}
+      <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-3">
         {show("training") && (
           <Tile
             label="Training"
             icon={<Dumbbell size={15} aria-hidden />}
             color={TRAINING}
             action={<span className="num text-[12px] font-medium text-faint">{sessionsThisWeek} this week</span>}
-            className="col-span-2 lg:col-span-4"
           >
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <div className="truncate text-[20px] font-semibold tracking-[-0.02em]">{open ? open.name : todays ? todays.name : nextDay ? nextDay.name : "No program yet"}</div>
-                <div className="mt-0.5 text-[13px] text-muted">{open ? "In progress" : todays ? "Done today" : nextDay ? `Next in ${program!.name}` : "Generate one or log a one-off"}</div>
+                <div className="truncate text-[17px] font-semibold tracking-[-0.01em]">{open ? open.name : todays ? todays.name : nextDay ? nextDay.name : "No program yet"}</div>
+                <div className="mt-0.5 truncate text-[13px] text-muted">{open ? "In progress" : todays ? "Done today" : nextDay ? "Up next" : "Generate one or log a one-off"}</div>
               </div>
               <LinkButton
                 variant={open || (nextDay && !todays) ? "primary" : "soft"}
@@ -252,22 +248,60 @@ export default async function Dashboard() {
           </Tile>
         )}
 
+        {show("habits") && (
+          <Tile label="Habits" icon={<CalendarCheck size={15} aria-hidden />} color={NUTRITION}>
+            <div className="space-y-2.5">
+              {(
+                [
+                  ["Weighed in", (d: string) => weighed.has(d)],
+                  ["Food logged", (d: string) => (s.intake.get(d) ?? 0) > 0],
+                ] as const
+              ).map(([label, has]) => (
+                <div key={label} className="flex items-center gap-3">
+                  <span className="w-[5.5rem] shrink-0 text-[13px] text-muted">{label}</span>
+                  <span className="flex min-w-0 flex-1 justify-between gap-1" role="img" aria-label={`${label} ${week.filter((d) => has(d)).length} of 7 days`}>
+                    {week.map((d) => (
+                      <span
+                        key={d}
+                        title={fmtDay(d)}
+                        className={cx(
+                          "grid aspect-square min-w-0 max-w-6 flex-1 place-items-center rounded-full text-[10px] font-semibold",
+                          has(d) ? "bg-accent/20 text-accent-soft" : "bg-white/6 text-faint",
+                          d === day && !has(d) && "ring-1 ring-inset ring-white/35",
+                        )}
+                      >
+                        {fmtDay(d, { weekday: "narrow" })}
+                      </span>
+                    ))}
+                  </span>
+                  <span className="num w-7 shrink-0 text-right text-[13px] font-semibold">{week.filter((d) => has(d)).length}/7</span>
+                </div>
+              ))}
+            </div>
+          </Tile>
+        )}
+
         {show("coach") && (
-          <Tile label="Coach" icon={<Sparkles size={15} aria-hidden />} color={NUTRITION} href="/coach" className="col-span-2 lg:col-span-12">
-            <p className="text-[17px] font-semibold leading-snug tracking-[-0.01em]">
+          <Tile
+            label="Coach"
+            icon={<Sparkles size={15} aria-hidden />}
+            color={NUTRITION}
+            href="/coach"
+            sub={
+              plan.program
+                ? `${plan.items.filter((i) => i.status === "done").length} of ${plan.items.filter((i) => i.status !== "skipped").length} sessions done`
+                : "Reviews your training, food, weight and sleep"
+            }
+          >
+            <p className="line-clamp-2 text-[15px] font-semibold leading-snug">
               {plan.missed.length > 0
-                ? `${plan.missed.length} planned ${plan.missed.length === 1 ? "session was" : "sessions were"} not done this week. Replan the rest of the week.`
+                ? `${plan.missed.length} planned ${plan.missed.length === 1 ? "session was" : "sessions were"} missed. Replan the week.`
                 : report
                   ? report.headline
                   : plan.program
                     ? "Your week is on track."
-                    : "Set up a program and your week gets planned for you."}
+                    : "Set up a program to get a planned week."}
             </p>
-            <Sub>
-              {plan.program
-                ? `${plan.items.filter((i) => i.status === "done").length} of ${plan.items.filter((i) => i.status !== "skipped").length} sessions done this week`
-                : "The coach reviews your training, food, weight and sleep"}
-            </Sub>
           </Tile>
         )}
       </div>

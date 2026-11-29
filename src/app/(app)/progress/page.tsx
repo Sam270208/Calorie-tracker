@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { Camera, Flame, Ruler, Scale } from "lucide-react";
+import { Camera, ChevronDown, Flame, Plus, Ruler, Scale, Trash2 } from "lucide-react";
 import { BarChart, LineChart } from "@/components/charts";
 import { Submit } from "@/components/client";
 import { PhotoUpload } from "@/components/progress/PhotoUpload";
 import { RecoveryInsights } from "@/components/progress/RecoveryInsights";
 import { TrainingInsights } from "@/components/progress/TrainingInsights";
-import { Field, Input, PageHeader, Stat, Tabs, cx, fmt } from "@/components/ui";
+import { Disclosure, Field, Input, PageHeader, SectionTitle, Stat, Tabs, cx, fmt } from "@/components/ui";
 import { db } from "@/lib/db";
 import { addDays, fmtDay, rangeDays } from "@/lib/dates";
 import { MEASUREMENT_TYPES } from "@/lib/measurements";
@@ -50,6 +50,9 @@ function Responsive({ children }: { children: (height: number) => React.ReactNod
 }
 
 const rowDelete = "grid h-11 shrink-0 place-items-center rounded-full px-3 text-[13px] font-medium text-faint transition hover:bg-white/8 hover:text-fg";
+/** Quiet icon-sized delete for list rows, so the figures stay the loudest thing on the line. */
+const rowDeleteIcon = "-mr-2.5 grid h-11 w-11 shrink-0 place-items-center rounded-full text-faint transition hover:bg-white/8 hover:text-fg";
+const SHOWN = 7;
 
 async function saveWeighIn(fd: FormData) {
   "use server";
@@ -61,7 +64,7 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
   const tab = TABS.includes(sp.tab as (typeof TABS)[number]) ? (sp.tab as string) : "weight";
   return (
     <>
-      <PageHeader title="Progress" subtitle="Trends from your own logs." />
+      <PageHeader title="Progress" />
       {/* Body holds photos, so it loads when opened rather than ahead of time. */}
       <Tabs tabs={TABS.map((t) => ({ href: `/progress?tab=${t}`, label: LABELS[t], preload: t !== "body" }))} current={`/progress?tab=${tab}`} />
       {tab === "weight" && <WeightTab range={sp.range} />}
@@ -82,14 +85,26 @@ async function WeightTab({ range }: { range?: string }) {
   const recent = [...s.trend].reverse().slice(0, 30);
   const change = pts.length > 1 ? pts[pts.length - 1].trend - pts[0].trend : null;
   const sign = (n: number, digits: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toFixed(digits)}`;
+  const weighInRow = (p: (typeof recent)[number]) => (
+    <li key={p.date} className="flex min-h-12 items-center gap-3">
+      <span className="min-w-0 flex-1 truncate text-[15px]">{fmtDay(p.date)}</span>
+      <span className="num text-[12px] text-faint">trend {p.trend.toFixed(1)}</span>
+      <span className="num w-[4.5rem] text-right text-[15px] font-semibold">{p.weightKg.toFixed(1)} kg</span>
+      <form action={logWeight.bind(null, p.date, null)}>
+        <button className={rowDeleteIcon} aria-label={`Delete weigh-in for ${fmtDay(p.date)}`}>
+          <Trash2 size={16} aria-hidden />
+        </button>
+      </form>
+    </li>
+  );
   return (
-    <div className="space-y-3 sm:space-y-4">
-      <section className="card p-5">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <section className="card-hero p-4 sm:p-5" style={{ "--tint": "100 210 255" } as React.CSSProperties}>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className={label} style={{ color: BODY }}>
-            <Scale size={15} aria-hidden /> Body weight
+            <Scale size={15} aria-hidden /> Trend weight
           </h2>
-          <nav className="inline-flex gap-0.5 rounded-full bg-raised p-1" aria-label="Range">
+          <nav className="inline-flex gap-0.5 rounded-full bg-black/25 p-1" aria-label="Range">
             {[
               ["30", "1M"],
               ["90", "3M"],
@@ -110,10 +125,18 @@ async function WeightTab({ range }: { range?: string }) {
             ))}
           </nav>
         </div>
-        <div className="mb-5 grid grid-cols-3 gap-3 sm:gap-4">
-          <Mini name="Trend" value={s.currentWeight.toFixed(1)} unit="kg" />
-          <Mini name="Per week" value={s.rate != null ? sign(s.rate, 2) : "–"} unit={s.rate != null ? "kg" : undefined} />
-          <Mini name="This range" value={change != null ? sign(change, 1) : "–"} unit={change != null ? "kg" : undefined} />
+        {/* One figure leads; the two that explain it sit beside it, smaller. */}
+        <div className="mb-4 flex items-end justify-between gap-4">
+          <div className="num text-[44px] font-semibold leading-none">
+            {s.currentWeight.toFixed(1)}
+            <span className="ml-1 font-sans text-[15px] font-medium tracking-normal text-muted">kg</span>
+          </div>
+          <dl className="num grid grid-cols-[auto_auto] items-baseline gap-x-2.5 gap-y-1 pb-0.5 text-right">
+            <dt className="font-sans text-[12px] text-faint">Per week</dt>
+            <dd className="text-[15px] font-semibold">{s.rate != null ? `${sign(s.rate, 2)} kg` : "–"}</dd>
+            <dt className="font-sans text-[12px] text-faint">This range</dt>
+            <dd className="text-[15px] font-semibold">{change != null ? `${sign(change, 1)} kg` : "–"}</dd>
+          </dl>
         </div>
         <Responsive>
           {(height) => (
@@ -127,54 +150,39 @@ async function WeightTab({ range }: { range?: string }) {
             />
           )}
         </Responsive>
-        <p className="mt-3 text-[12px] leading-snug text-faint">The trend is a weighted moving average of your weigh-ins. It smooths out day-to-day water weight.</p>
+        <p className="mt-2 text-[12px] leading-snug text-faint">The trend smooths out day-to-day water weight.</p>
       </section>
 
-      <div className="grid gap-3 sm:gap-4 md:grid-cols-2 md:items-start">
-        <section className="card p-5">
-          <h2 className={`${label} mb-4 text-muted`}>Add or correct a weigh-in</h2>
-          <form action={saveWeighIn} className="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-3">
-            <Field label="Date">
-              <Input type="date" name="date" defaultValue={s.day} max={s.day} required />
-            </Field>
-            <Field label="Weight (kg)">
-              <Input name="weightKg" inputMode="decimal" required placeholder="0.0" className="num text-[17px] font-semibold placeholder:font-normal" />
-            </Field>
-            <div className="col-span-2">
-              <Submit className="w-full sm:w-auto sm:min-w-[7rem]">Save</Submit>
-            </div>
-          </form>
-        </section>
-
-        <section className="card overflow-hidden">
-          <div className="flex items-center justify-between px-5 pb-2 pt-5">
-            <h2 className={`${label} text-muted`}>Recent weigh-ins</h2>
-            <span className="num text-[12px] font-medium text-faint">{s.weights.length} total</span>
+      <SectionTitle action={<span className="num text-[13px] text-faint">{s.weights.length} total</span>}>Weigh-ins</SectionTitle>
+      <Disclosure title="Add or correct a weigh-in" icon={<Plus size={18} strokeWidth={2.4} aria-hidden />} className="mb-2">
+        <form action={saveWeighIn} className="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-3">
+          <Field label="Date">
+            <Input type="date" name="date" defaultValue={s.day} max={s.day} required />
+          </Field>
+          <Field label="Weight (kg)">
+            <Input name="weightKg" inputMode="decimal" required placeholder="0.0" className="num text-[17px] font-semibold placeholder:font-normal" />
+          </Field>
+          <div className="col-span-2">
+            <Submit className="w-full sm:w-auto sm:min-w-[7rem]">Save</Submit>
           </div>
-          {recent.length === 0 ? (
-            <p className="px-5 pb-5 text-[14px] text-muted">No weigh-ins yet. Log your morning weight on the dashboard.</p>
-          ) : (
-            <ul className="scroll-thin max-h-[22rem] overflow-y-auto">
-              {recent.map((p, i) => (
-                <li key={p.date} className="pl-5 pr-2">
-                  <div className={cx("flex min-h-[52px] items-center gap-3", i > 0 && "border-t border-line")}>
-                    <span className="min-w-0 flex-1 truncate text-[15px]">{fmtDay(p.date)}</span>
-                    <span className="text-right">
-                      <span className="num block text-[15px] font-semibold leading-tight">{p.weightKg.toFixed(1)} kg</span>
-                      <span className="num block text-[12px] text-faint">trend {p.trend.toFixed(1)}</span>
-                    </span>
-                    <form action={logWeight.bind(null, p.date, null)}>
-                      <button className={rowDelete} aria-label={`Delete weigh-in for ${fmtDay(p.date)}`}>
-                        Delete
-                      </button>
-                    </form>
-                  </div>
-                </li>
-              ))}
-            </ul>
+        </form>
+      </Disclosure>
+
+      {recent.length === 0 ? (
+        <p className="py-4 text-[14px] text-muted">No weigh-ins yet. Log your morning weight on the dashboard.</p>
+      ) : (
+        <>
+          <ul className="rows">{recent.slice(0, SHOWN).map(weighInRow)}</ul>
+          {recent.length > SHOWN && (
+            <details className="group/more border-t border-line">
+              <summary className="flex min-h-12 cursor-pointer select-none list-none items-center justify-center gap-1 text-[14px] font-semibold text-accent-soft group-open/more:hidden [&::-webkit-details-marker]:hidden">
+                Show {recent.length - SHOWN} more <ChevronDown size={16} aria-hidden />
+              </summary>
+              <ul className="rows">{recent.slice(SHOWN).map(weighInRow)}</ul>
+            </details>
           )}
-        </section>
-      </div>
+        </>
+      )}
     </div>
   );
 }
@@ -191,14 +199,14 @@ async function NutritionTab() {
   ] as const;
   return (
     <div className="space-y-3 sm:space-y-4">
-      <section className="card p-5">
-        <div className="mb-5 flex items-center justify-between gap-3">
+      <section className="card-hero p-4 sm:p-5">
+        <div className="mb-4 flex items-center justify-between gap-3">
           <h2 className={`${label} text-accent-soft`}>
             <Flame size={15} aria-hidden /> Daily averages
           </h2>
-          <span className="num text-[12px] font-medium text-faint">{logged.length} logged days of 30</span>
+          <span className="num text-[12px] font-medium text-faint">{logged.length} of 30 days logged</span>
         </div>
-        <div className="grid grid-cols-6 gap-x-3 gap-y-6 sm:grid-cols-5 sm:gap-x-4">
+        <div className="grid grid-cols-6 gap-x-3 gap-y-5 sm:grid-cols-5 sm:gap-x-4">
           <div className="col-span-3 sm:col-span-1">
             <Stat label="Eaten" value={fmt(avg("kcal"))} unit="kcal" sub={`target ${fmt(s.targets.calories)}`} />
           </div>
@@ -212,7 +220,7 @@ async function NutritionTab() {
           ))}
         </div>
       </section>
-      <section className="card p-5">
+      <section className="card p-4 sm:p-5">
         <div className="mb-3 flex items-center justify-between gap-3">
           <h2 className={`${label} text-muted`}>Calories, last 30 days</h2>
           <span className="flex items-center gap-1.5 text-[12px] text-faint">
@@ -238,10 +246,7 @@ async function BodyTab({ all }: { all: boolean }) {
   return (
     <div className="space-y-3 sm:space-y-4">
       <div className="grid gap-3 sm:gap-4 lg:grid-cols-2 lg:items-start">
-        <section className="card p-5">
-          <h2 className={`${label} mb-4`} style={{ color: BODY }}>
-            <Ruler size={15} aria-hidden /> Log measurements
-          </h2>
+        <Disclosure title="Log measurements" icon={<Ruler size={18} aria-hidden />} hint="Tape measure">
           <form action={saveMeasurements} className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
             <Field label="Date" className="col-span-2 sm:col-span-4 lg:col-span-2 xl:col-span-4">
               <Input type="date" name="date" defaultValue={s.day} max={s.day} required />
@@ -256,10 +261,10 @@ async function BodyTab({ all }: { all: boolean }) {
               <span className="text-[12px] text-faint">Fill in any; leave the rest blank.</span>
             </div>
           </form>
-        </section>
+        </Disclosure>
 
         <section className="card overflow-hidden">
-          <h2 className={`${label} px-5 pb-3 pt-5 text-muted`}>Measurements over time</h2>
+          <h2 className={`${label} px-5 pb-3 pt-5`} style={{ color: BODY }}>Measurements over time</h2>
           {used.length === 0 ? (
             <p className="px-5 pb-5 text-[14px] text-muted">Nothing logged yet.</p>
           ) : (

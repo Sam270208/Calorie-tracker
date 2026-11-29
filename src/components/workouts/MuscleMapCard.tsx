@@ -1,5 +1,3 @@
-import { Dumbbell } from "lucide-react";
-import { Badge } from "@/components/ui";
 import { getMuscleLevels } from "@/lib/muscle-data";
 import { MUSCLE_KEYS, MUSCLE_LABEL } from "@/lib/muscles";
 import { MuscleMap } from "./MuscleMap";
@@ -15,17 +13,10 @@ export async function MuscleMapCard({ days = 7 }: { days?: number }) {
   const empty = totalSets === 0;
 
   return (
-    <section className="card p-5">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="flex items-center gap-1.5 text-[13px] font-semibold" style={{ color: "var(--color-protein)" }}>
-          <Dumbbell size={15} aria-hidden /> Muscles trained
-        </h2>
-        <Badge>Last {days} days</Badge>
-      </div>
-
+    <section className="card p-4 sm:p-5">
       <div className="grid items-center gap-5 sm:grid-cols-[minmax(0,22rem)_minmax(0,13rem)] sm:justify-center sm:gap-10">
         <div>
-          <MuscleMap levels={levels} sets={load} className="mx-auto w-full max-w-[22rem]" />
+          <MuscleMap levels={levels} sets={load} className="mx-auto w-full max-w-[17rem] sm:max-w-[22rem]" />
           <div className="mx-auto mt-3 flex max-w-[14rem] items-center gap-2.5 text-[12px] text-faint">
             <span>Rest</span>
             <span aria-hidden className="h-1.5 flex-1 rounded-full" style={{ background: "linear-gradient(90deg, #23252b, #1e3a52 12%, #287eb2 50%, #64d2ff)" }} />

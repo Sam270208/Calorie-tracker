@@ -1,7 +1,7 @@
 // Shared UI kit. Server-component safe (no state here).
 import Link from "next/link";
 import { useId, type ComponentProps, type ReactNode } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 
 export const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(" ");
 
@@ -20,12 +20,51 @@ export function PageHeader({ title, subtitle, actions, eyebrow }: { title: strin
 }
 
 /** Section heading between groups of cards. */
-export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
+/**
+ * Section heading between groups of cards. These are the landmarks the eye
+ * hops between when skimming, so every screen is built as heading, group, gap.
+ */
+export function SectionTitle({ children, action, className }: { children: ReactNode; action?: ReactNode; className?: string }) {
   return (
-    <div className="mb-3 mt-8 flex items-center justify-between gap-3 first:mt-0">
+    <div className={cx("mb-3 mt-9 flex min-h-8 items-center justify-between gap-3 first:mt-0", className)}>
       <h2 className="text-[20px] font-bold tracking-[-0.02em]">{children}</h2>
       {action}
     </div>
+  );
+}
+
+/**
+ * Secondary content that stays folded until asked for: a one-line row that
+ * opens in place. Works without JavaScript, and any fields inside still submit.
+ */
+export function Disclosure({
+  title,
+  hint,
+  icon,
+  children,
+  open,
+  plain,
+  className,
+}: {
+  title: ReactNode;
+  hint?: ReactNode;
+  icon?: ReactNode;
+  children: ReactNode;
+  open?: boolean;
+  /** No card surface: for use inside another card. */
+  plain?: boolean;
+  className?: string;
+}) {
+  return (
+    <details open={open} className={cx("group/d", !plain && "card", className)}>
+      <summary className={cx("flex min-h-[52px] cursor-pointer select-none list-none items-center gap-2.5 rounded-[inherit] text-[15px] font-semibold [&::-webkit-details-marker]:hidden", !plain && "px-4 sm:px-5")}>
+        {icon && <span className="shrink-0 text-muted">{icon}</span>}
+        <span className="min-w-0 flex-1 truncate">{title}</span>
+        {hint && <span className="num shrink-0 text-[13px] font-normal text-faint">{hint}</span>}
+        <ChevronDown size={18} aria-hidden className="shrink-0 text-faint transition-transform duration-200 group-open/d:rotate-180" />
+      </summary>
+      <div className={cx(!plain && "px-4 pb-4 sm:px-5 sm:pb-5")}>{children}</div>
+    </details>
   );
 }
 
@@ -41,7 +80,7 @@ export function Card({
   className?: string;
 }) {
   return (
-    <section className={cx("card p-5", className)}>
+    <section className={cx("card p-4 sm:p-5", className)}>
       {(title || action) && (
         <div className="mb-3.5 flex min-h-6 items-center justify-between gap-3">
           {title && <h2 className="text-[13px] font-semibold text-muted">{title}</h2>}
@@ -63,6 +102,7 @@ export function Tile({
   color = "var(--color-muted)",
   href,
   action,
+  sub,
   children,
   className,
 }: {
@@ -71,11 +111,13 @@ export function Tile({
   color?: string;
   href?: string;
   action?: ReactNode;
+  /** A few words of context under the figure. Kept to one line. */
+  sub?: ReactNode;
   children: ReactNode;
   className?: string;
 }) {
   const head = (
-    <div className="mb-3 flex items-center justify-between gap-2">
+    <div className="mb-2.5 flex items-center justify-between gap-2">
       <span className="flex min-w-0 items-center gap-1.5 text-[13px] font-semibold" style={{ color }}>
         {icon}
         <span className="truncate">{label}</span>
@@ -87,6 +129,7 @@ export function Tile({
     <>
       {head}
       {children}
+      {sub && <p className="mt-1.5 truncate text-[12px] text-faint">{sub}</p>}
     </>
   );
   return href ? (
@@ -100,7 +143,7 @@ export function Tile({
 
 /** A big figure with its unit, for tiles and stats. */
 export function Figure({ value, unit, size = "md" }: { value: ReactNode; unit?: string; size?: "sm" | "md" | "lg" }) {
-  const sizes = { sm: "text-[22px]", md: "text-[28px]", lg: "text-[40px]" };
+  const sizes = { sm: "text-[20px]", md: "text-[26px]", lg: "text-[40px]" };
   return (
     <div className={cx("num font-semibold leading-none", sizes[size])}>
       {value}

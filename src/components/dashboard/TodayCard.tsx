@@ -29,8 +29,8 @@ export function TodayCard({ eaten, targets, date, aiEnabled }: { eaten: { kcal: 
   const over = mode === "remaining" && kcal < 0;
 
   return (
-    <section className="card flex h-full flex-col p-5">
-      <div className="mb-5 flex items-center justify-between gap-2">
+    <section className="card-hero flex h-full flex-col p-4 sm:p-5">
+      <div className="mb-4 flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-1.5 text-[13px] font-semibold text-accent-soft">
           <Flame size={15} aria-hidden /> Calories
         </h2>
@@ -45,10 +45,10 @@ export function TodayCard({ eaten, targets, date, aiEnabled }: { eaten: { kcal: 
         />
       </div>
 
-      <div className="flex flex-1 items-center gap-5 sm:gap-8">
-        <Ring value={eaten.kcal} max={targets.calories} size={148} stroke={14}>
+      <div className="flex flex-1 items-center gap-4 sm:gap-8">
+        <Ring value={eaten.kcal} max={targets.calories} size={152} stroke={14}>
           <div>
-            <div className="num text-[34px] font-semibold leading-none">{fmt(Math.abs(kcal))}</div>
+            <div className="num text-[38px] font-semibold leading-none">{fmt(Math.abs(kcal))}</div>
             <div className="mt-1.5 text-[12px] font-medium text-muted">{mode === "eaten" ? `of ${fmt(targets.calories)} kcal` : over ? "kcal over" : "kcal left"}</div>
           </div>
         </Ring>
@@ -79,7 +79,7 @@ export function TodayCard({ eaten, targets, date, aiEnabled }: { eaten: { kcal: 
         </div>
       </div>
 
-      <div className="mt-6 flex gap-2.5">
+      <div className="mt-5 flex gap-2.5">
         <Link href="/food" className={btn({ variant: "primary", size: "lg" }, "flex-1")}>
           <Plus size={19} strokeWidth={2.6} aria-hidden /> Log food
         </Link>

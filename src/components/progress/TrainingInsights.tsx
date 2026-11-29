@@ -1,7 +1,6 @@
-import { Trophy } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { MuscleMapCard } from "@/components/workouts/MuscleMapCard";
-import { cx } from "@/components/ui";
-import { CatLabel } from "@/components/workouts/bits";
+import { SectionTitle, cx } from "@/components/ui";
 import { db } from "@/lib/db";
 import { addDays, fmtShort, today, weekStart } from "@/lib/dates";
 import { MUSCLES } from "@/lib/seed";
@@ -69,53 +68,72 @@ export async function TrainingInsights({ weeks = 12 }: { weeks?: number }) {
 
   const cols = "grid grid-cols-3 gap-x-3 sm:grid-cols-[1.5fr_1fr_1fr_1fr] sm:items-center";
 
-  return (
-    <div className="space-y-3 sm:space-y-4">
-      <MuscleMapCard days={28} />
-      <TrainingCharts volume={volume} muscles={MUSCLES} strength={strength} />
-      <section className="card overflow-hidden">
-        <div className="px-5 pb-3 pt-5">
-          <CatLabel color="var(--color-accent-soft)" icon={<Trophy size={15} aria-hidden />}>
-            Personal records
-          </CatLabel>
+  const prRow = (r: (typeof prRows)[number]) => (
+    <li key={r.name}>
+      {/* Phone: the record on one line, the detail under it. */}
+      <div className="py-2.5 sm:hidden">
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="min-w-0 truncate text-[15px] font-semibold">{r.name}</span>
+          <span className="num shrink-0 text-[15px] font-semibold">
+            {r.e1rm.toFixed(1)}
+            <span className="ml-1 font-sans text-[12px] font-normal text-faint">kg e1RM</span>
+          </span>
         </div>
-        {prRows.length === 0 ? (
-          <p className="px-5 pb-10 pt-6 text-center text-[14px] text-faint">Your records appear here once you log workouts.</p>
-        ) : (
-          <>
-            <div className={cx(cols, "hidden px-5 pb-2 text-[12px] font-medium text-faint sm:grid")}>
-              <span>Exercise</span>
-              <span>Heaviest</span>
-              <span>Best e1RM</span>
-              <span>Most reps</span>
-            </div>
-            <ul>
-              {prRows.map((r) => (
-                <li key={r.name} className={cx(cols, "gap-y-2 border-t border-line px-5 py-3.5")}>
-                  <span className="col-span-3 truncate text-[15px] font-semibold sm:col-span-1">{r.name}</span>
-                  <span className="min-w-0">
-                    <span className="mb-0.5 block text-[11px] text-faint sm:hidden">Heaviest</span>
-                    <span className="num block text-[15px] font-medium">
-                      {r.weight} kg × {r.weightReps}
-                    </span>
-                    <span className="num block text-[11px] text-faint">{fmtShort(r.weightDate)}</span>
-                  </span>
-                  <span className="min-w-0">
-                    <span className="mb-0.5 block text-[11px] text-faint sm:hidden">Best e1RM</span>
-                    <span className="num block text-[15px] font-medium">{r.e1rm.toFixed(1)} kg</span>
-                    <span className="num block text-[11px] text-faint">{fmtShort(r.e1rmDate)}</span>
-                  </span>
-                  <span className="min-w-0">
-                    <span className="mb-0.5 block text-[11px] text-faint sm:hidden">Most reps</span>
-                    <span className="num block text-[15px] font-medium">{r.reps}</span>
-                    <span className="num block text-[11px] text-faint">at {r.repsWeight} kg</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-      </section>
+        <div className="num mt-0.5 truncate text-[12px] text-faint">
+          Heaviest {r.weight} kg × {r.weightReps} · Most reps {r.reps} at {r.repsWeight} kg
+        </div>
+      </div>
+      <div className={cx(cols, "hidden py-3 sm:grid")}>
+        <span className="truncate text-[15px] font-semibold">{r.name}</span>
+        <span className="min-w-0">
+          <span className="num block text-[15px] font-medium">
+            {r.weight} kg × {r.weightReps}
+          </span>
+          <span className="num block text-[11px] text-faint">{fmtShort(r.weightDate)}</span>
+        </span>
+        <span className="min-w-0">
+          <span className="num block text-[15px] font-medium">{r.e1rm.toFixed(1)} kg</span>
+          <span className="num block text-[11px] text-faint">{fmtShort(r.e1rmDate)}</span>
+        </span>
+        <span className="min-w-0">
+          <span className="num block text-[15px] font-medium">{r.reps}</span>
+          <span className="num block text-[11px] text-faint">at {r.repsWeight} kg</span>
+        </span>
+      </div>
+    </li>
+  );
+  const SHOWN = 6;
+
+  return (
+    <div>
+      <SectionTitle action={<span className="text-[13px] text-faint">Last 28 days</span>}>Muscles trained</SectionTitle>
+      <MuscleMapCard days={28} />
+      <SectionTitle>Volume and strength</SectionTitle>
+      <div className="space-y-3 sm:space-y-4">
+        <TrainingCharts volume={volume} muscles={MUSCLES} strength={strength} />
+      </div>
+      <SectionTitle action={prRows.length > 0 ? <span className="num text-[13px] text-faint">{prRows.length} lifts</span> : undefined}>Personal records</SectionTitle>
+      {prRows.length === 0 ? (
+        <p className="py-6 text-center text-[14px] text-faint">Your records appear here once you log workouts.</p>
+      ) : (
+        <>
+          <div className={cx(cols, "hidden pb-2 text-[12px] font-medium text-faint sm:grid")}>
+            <span>Exercise</span>
+            <span>Heaviest</span>
+            <span>Best e1RM</span>
+            <span>Most reps</span>
+          </div>
+          <ul className="rows">{prRows.slice(0, SHOWN).map(prRow)}</ul>
+          {prRows.length > SHOWN && (
+            <details className="group/more border-t border-line">
+              <summary className="flex min-h-12 cursor-pointer select-none list-none items-center justify-center gap-1 text-[14px] font-semibold text-accent-soft group-open/more:hidden [&::-webkit-details-marker]:hidden">
+                Show {prRows.length - SHOWN} more <ChevronDown size={16} aria-hidden />
+              </summary>
+              <ul className="rows">{prRows.slice(SHOWN).map(prRow)}</ul>
+            </details>
+          )}
+        </>
+      )}
     </div>
   );
 }
