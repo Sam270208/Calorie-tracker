@@ -31,7 +31,7 @@ export function TrainingCharts({ volume, muscles, strength }: { volume: VolumeWe
 
   return (
     <>
-      <section className="card p-5">
+      <section className="card p-4 sm:p-5">
         <div className="mb-4 flex items-center justify-between gap-3">
           <CatLabel icon={<BarChart3 size={15} aria-hidden />}>Weekly volume</CatLabel>
           <Segmented label="Volume metric" value={metric} onChange={setMetric} options={[{ value: "sets", label: "Sets" }, { value: "tonnage", label: "Tonnage" }]} />
@@ -55,10 +55,9 @@ export function TrainingCharts({ volume, muscles, strength }: { volume: VolumeWe
         ) : (
           <div className="grid h-28 place-items-center rounded-2xl bg-white/3 text-[13px] text-faint">No sets logged in this period</div>
         )}
-        <p className="text-[12px] text-faint">Working sets by each exercise&apos;s primary muscle. Weeks start on Monday.</p>
       </section>
 
-      <section className="card p-5">
+      <section className="card p-4 sm:p-5">
         <div className="mb-4">
           <CatLabel icon={<TrendingUp size={15} aria-hidden />}>Estimated 1RM</CatLabel>
         </div>

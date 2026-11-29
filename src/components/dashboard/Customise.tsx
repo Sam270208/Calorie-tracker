@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { SlidersHorizontal } from "lucide-react";
 import { saveHiddenCards } from "@/app/(app)/settings/actions";
 import { Sheet } from "@/components/client";
-import { Button } from "@/components/ui";
+import { Button, IconButton } from "@/components/ui";
 import { DASH_CARDS } from "./cards";
 
 export function Customise({ hidden }: { hidden: string[] }) {
@@ -13,9 +13,9 @@ export function Customise({ hidden }: { hidden: string[] }) {
   const [pending, start] = useTransition();
   return (
     <>
-      <Button size="sm" variant="soft" onClick={() => setOpen(true)}>
-        <SlidersHorizontal size={15} aria-hidden /> Customise
-      </Button>
+      <IconButton aria-label="Choose dashboard cards" title="Customise" onClick={() => setOpen(true)} className="-mr-2">
+        <SlidersHorizontal size={19} aria-hidden />
+      </IconButton>
       <Sheet open={open} onClose={() => setOpen(false)} title="Dashboard cards">
         <ul className="space-y-1">
           {DASH_CARDS.map((c) => (

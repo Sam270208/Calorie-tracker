@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { ChevronDown, ChevronLeft, ChevronRight, Dumbbell, FileUp, Moon, Watch } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, FileUp, Moon } from "lucide-react";
 import { BarChart, LineChart } from "@/components/charts";
 import { ManualMetrics } from "@/components/wearables/ManualMetrics";
-import { Badge, Figure, PageHeader, Ring } from "@/components/ui";
+import { Badge, Disclosure, Figure, PageHeader, Ring, SectionTitle } from "@/components/ui";
 import { db } from "@/lib/db";
 import { TZ, addDays, fmtDay, isDay, rangeDays, relativeDay, today } from "@/lib/dates";
 import { METRIC_INFO, fmtSleep, getDailyMetrics } from "@/lib/wearables/read";
@@ -58,11 +58,11 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <PageHeader title="Devices" subtitle="Recovery, imports and connections." actions={<SyncNowButton />} />
+      <PageHeader title="Devices" actions={<SyncNowButton />} />
 
-      <div className="grid grid-cols-1 gap-3 sm:gap-4 [&>*]:min-w-0">
+      <div className="[&>*]:min-w-0">
         {/* Recovery for one day */}
-        <section className="card p-5">
+        <section className="card-hero p-4 sm:p-5" style={{ "--tint": "125 122 255" } as React.CSSProperties}>
           <div className="mb-4 flex items-center justify-between gap-2">
             <h2 className={label} style={{ color: "var(--color-sleep)" }}>
               <Moon size={15} aria-hidden /> Recovery
@@ -82,9 +82,9 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
             </div>
           </div>
 
-          <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:gap-10">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-10">
             <div className="flex items-center gap-5">
-              <Ring value={score?.score ?? 0} max={100} size={124} stroke={12} from="#7d7aff" to="#b3b1ff">
+              <Ring value={score?.score ?? 0} max={100} size={116} stroke={12} from="#7d7aff" to="#b3b1ff">
                 <div>
                   <div className="num text-[34px] font-semibold leading-none">{score ? score.score : "–"}</div>
                   <div className="mt-1.5 text-[12px] font-medium text-muted">Readiness</div>
@@ -101,7 +101,7 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
                 </dl>
               )}
             </div>
-            <dl className="grid flex-1 grid-cols-3 gap-x-4 gap-y-5">
+            <dl className="grid flex-1 grid-cols-3 gap-x-4 gap-y-4">
               {tiles.map(([name, value, unit]) => (
                 <div key={name} className="min-w-0">
                   <dd className="whitespace-nowrap">
@@ -112,12 +112,18 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
               ))}
             </dl>
           </div>
-          <p className="mt-5 text-[12px] leading-snug text-faint">
-            {score
-              ? `Readiness is the average of ${score.parts.map((p) => `${p.label} ${p.score}`).join(", ")}. Sleep is scored against 8 hours, the rest against your own 28-day baseline.`
-              : "Readiness appears once this day has sleep, HRV or resting HR. It averages sleep against 8 hours with HRV and resting HR against your own 28-day baseline."}
-          </p>
-          <details className="group mt-3 border-t border-line">
+          <details className="group mt-4 border-t border-line">
+            <summary className={disclosure}>
+              How readiness is scored
+              <ChevronDown size={15} aria-hidden className="transition-transform group-open:rotate-180" />
+            </summary>
+            <p className="pb-3 text-[13px] leading-snug text-muted">
+              {score
+                ? `It is the average of ${score.parts.map((p) => `${p.label} ${p.score}`).join(", ")}. Sleep is scored against 8 hours, the rest against your own 28-day baseline.`
+                : "Readiness appears once this day has sleep, HRV or resting HR. It averages sleep against 8 hours with HRV and resting HR against your own 28-day baseline."}
+            </p>
+          </details>
+          <details className="group border-t border-line">
             <summary className={disclosure}>
               Enter by hand for {fmtDay(date)}
               <ChevronDown size={15} aria-hidden className="transition-transform group-open:rotate-180" />
@@ -129,59 +135,50 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
         </section>
 
         {dates.length > 1 && (has("sleepMinutes") || has("hrv") || has("restingHr")) && (
+          <>
+          <SectionTitle>Last 30 days</SectionTitle>
           <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
             {has("sleepMinutes") && (
-              <section className="card p-5">
-                <h2 className={`${label} mb-3`} style={{ color: "var(--color-sleep)" }}>
-                  Sleep, last 30 days
-                </h2>
-                {[260, 170].map((h, i) => (
-                  <div key={h} className={i === 0 ? "sm:hidden" : "hidden sm:block"}>
-                    <BarChart unit=" h" color="#7d7aff" height={h} data={dates.filter((d) => metrics.get(d)!.sleepMinutes != null).map((d) => ({ x: d, y: Math.round((metrics.get(d)!.sleepMinutes / 60) * 10) / 10 }))} />
-                  </div>
-                ))}
+              <section className="card p-4 sm:p-5">
+                <h3 className={`${label} mb-3`} style={{ color: "var(--color-sleep)" }}>
+                  <Moon size={15} aria-hidden /> Sleep
+                </h3>
+                <BarChart unit=" h" color="#7d7aff" height={170} data={dates.filter((d) => metrics.get(d)!.sleepMinutes != null).map((d) => ({ x: d, y: Math.round((metrics.get(d)!.sleepMinutes / 60) * 10) / 10 }))} />
               </section>
             )}
             {(has("hrv") || has("restingHr")) && (
-              <section className="card p-5">
-                <h2 className={`${label} mb-3`} style={{ color: "var(--color-heart)" }}>
-                  HRV and resting HR, last 30 days
-                </h2>
-                {[260, 170].map((h, i) => (
-                  <div key={h} className={i === 0 ? "sm:hidden" : "hidden sm:block"}>
-                    <LineChart
-                      digits={0}
-                      height={h}
-                      series={[
-                        ...(has("hrv") ? [{ name: "HRV (ms)", color: "#ff6482", points: points("hrv") }] : []),
-                        ...(has("restingHr") ? [{ name: "Resting HR (bpm)", color: "rgb(235 235 245 / 0.5)", points: points("restingHr") }] : []),
-                      ]}
-                    />
-                  </div>
-                ))}
+              <section className="card p-4 sm:p-5">
+                <h3 className={`${label} mb-3`} style={{ color: "var(--color-heart)" }}>
+                  HRV and resting HR
+                </h3>
+                <LineChart
+                  digits={0}
+                  height={170}
+                  series={[
+                    ...(has("hrv") ? [{ name: "HRV (ms)", color: "#ff6482", points: points("hrv") }] : []),
+                    ...(has("restingHr") ? [{ name: "Resting HR (bpm)", color: "rgb(235 235 245 / 0.5)", points: points("restingHr") }] : []),
+                  ]}
+                />
               </section>
             )}
           </div>
+          </>
         )}
 
+        <SectionTitle>Get data in</SectionTitle>
         <ShortcutSetup
           connected={Boolean(shortcut?.ingestTokenHash)}
           lastSync={lastShortcut ? new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Sydney", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(lastShortcut.createdAt) : null}
         />
 
         {/* Import */}
-        <section className="card p-5">
-          <h2 className={`${label} mb-4 text-accent-soft`}>
-            <FileUp size={15} aria-hidden /> Import a file
-          </h2>
+        <Disclosure title="Import a file" hint="Apple Health or CSV" icon={<FileUp size={18} aria-hidden />} className="mt-3 sm:mt-4">
           <ImportFlow today={now} providerNames={providerNames} metricLabels={metricLabels} />
-        </section>
+        </Disclosure>
 
         {/* Connections */}
-        <section aria-labelledby="connected-heading" className="card overflow-hidden">
-          <h2 id="connected-heading" className={`${label} px-5 pb-1 pt-5 text-muted`}>
-            <Watch size={15} aria-hidden /> Connected devices
-          </h2>
+        <SectionTitle>Connections</SectionTitle>
+        <section aria-label="Connected devices" className="card overflow-hidden">
           <ul>
             {adapters.map((a, i) => {
               const row = rowById.get(a.id);
@@ -234,32 +231,22 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
         </section>
 
         {workouts.length > 0 && (
-          <section className="card overflow-hidden">
-            <h2 className={`${label} px-5 pb-2 pt-5`} style={{ color: "var(--color-carbs)" }}>
-              <Dumbbell size={15} aria-hidden /> Recently imported workouts
-            </h2>
-            <ul>
-              {workouts.map((w, i) => (
-                <li key={w.id} className="px-5">
-                  <div className={`flex min-h-[52px] items-center justify-between gap-3 py-2.5 ${i > 0 ? "border-t border-line" : ""}`}>
-                    <div className="min-w-0">
-                      <div className="truncate text-[15px]">{w.type}</div>
-                      <div className="truncate text-[12px] text-faint">
-                        {fmtDay(w.date)} · from {providerNames[w.provider] ?? w.provider}
-                      </div>
-                    </div>
-                    <div className="num whitespace-nowrap text-right text-[13px] text-muted">
-                      {Math.round(w.durationMinutes)} min{w.calories != null && ` · ${Math.round(w.calories)} kcal`}
-                      {w.avgHr != null && <span className="hidden sm:inline"> · {Math.round(w.avgHr)} bpm</span>}
-                    </div>
-                  </div>
+          <>
+            <SectionTitle>Imported workouts</SectionTitle>
+            <ul className="rows">
+              {workouts.map((w) => (
+                <li key={w.id} className="flex min-h-12 items-center justify-between gap-3">
+                  <span className="min-w-0 truncate text-[15px] font-semibold">{w.type}</span>
+                  <span className="num shrink-0 whitespace-nowrap text-[13px] text-faint">
+                    {fmtDay(w.date, { weekday: "short", day: "numeric" })} · {Math.round(w.durationMinutes)} min{w.calories != null && ` · ${Math.round(w.calories)} kcal`}
+                  </span>
                 </li>
               ))}
             </ul>
-          </section>
+          </>
         )}
 
-        <p className="px-1 text-[12px] text-faint">API keys and tokens only ever live in server-side environment variables. Nothing secret is sent to the browser.</p>
+        <p className="mt-6 text-[12px] text-faint">API keys and tokens only ever live in server-side environment variables. Nothing secret is sent to the browser.</p>
       </div>
     </>
   );

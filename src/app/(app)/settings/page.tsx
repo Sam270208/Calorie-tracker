@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Submit } from "@/components/client";
 import { ImportData } from "@/components/settings/ImportData";
 import { ImportWorkouts } from "@/components/settings/ImportWorkouts";
-import { Card, Field, Input, PageHeader, Select, btn } from "@/components/ui";
+import { Dumbbell, HardDriveDownload, Sparkles, UserRound } from "lucide-react";
+import { Disclosure, Field, Input, PageHeader, Select, btn } from "@/components/ui";
 import { hasAI } from "@/lib/ai/client";
 import { WEEKDAYS } from "@/lib/dates";
 import { getSettings } from "@/lib/seed";
@@ -16,9 +17,15 @@ export default async function SettingsPage() {
   const plates = Array.isArray(s.plates) ? (s.plates as number[]).join(", ") : "";
   return (
     <>
-      <PageHeader title="Settings" subtitle={s.onboarded ? "Your details, goal and training defaults." : "Start here: your details set your first calorie and macro targets."} />
+      <PageHeader title="Settings" subtitle={s.onboarded ? undefined : "Start here: your details set your first calorie and macro targets."} />
+      {/* Each group is one row that opens in place, so the screen reads as a short list. */}
       <div className="grid items-start gap-3 sm:gap-4 lg:grid-cols-2">
-        <Card title="Profile and goal">
+        <Disclosure
+          title="Profile and goal"
+          icon={<UserRound size={18} aria-hidden />}
+          hint={s.onboarded ? (s.goal === "maintain" ? "Maintain" : `${s.goal === "lose" ? "Lose" : "Gain"} ${s.targetRateKg} kg / wk`) : undefined}
+          open={!s.onboarded}
+        >
           <form action={saveProfile} className="grid grid-cols-2 gap-x-3 gap-y-4">
             <Field label="Name" className="col-span-2">
               <Input name="name" defaultValue={s.name} placeholder="Your name" autoComplete="name" />
@@ -85,10 +92,10 @@ export default async function SettingsPage() {
               <p className="mt-2 text-xs text-faint">Changing your goal or rate sets new targets straight away. Otherwise targets only change at your weekly check-in.</p>
             </div>
           </form>
-        </Card>
+        </Disclosure>
 
         <div className="space-y-3 sm:space-y-4">
-          <Card title="Training defaults">
+          <Disclosure title="Training defaults" icon={<Dumbbell size={18} aria-hidden />} hint={`Rest ${s.restSeconds}s`}>
             <form action={saveTraining} className="grid grid-cols-2 gap-x-3 gap-y-4">
               <Field label="Upper-body step (kg)">
                 <Input name="incUpperKg" inputMode="decimal" defaultValue={s.incUpperKg} />
@@ -118,9 +125,9 @@ export default async function SettingsPage() {
                 </Link>
               </div>
             </form>
-          </Card>
+          </Disclosure>
 
-          <Card title="Your data">
+          <Disclosure title="Your data" icon={<HardDriveDownload size={18} aria-hidden />} hint="Export, import">
             <p className="mb-4 text-[14px] text-muted">Everything in the app is yours. Download it any time.</p>
             <div className="flex flex-wrap gap-2">
               <a href="/api/export?format=json" className={btn({ variant: "primary" })}>
@@ -144,19 +151,24 @@ export default async function SettingsPage() {
               <ImportWorkouts />
               <p className="mt-2 text-xs text-faint">Adds workouts from another app&apos;s CSV export (one row per set). Nothing is replaced, and importing the same file twice adds nothing new.</p>
             </div>
-          </Card>
+          </Disclosure>
 
-          <Card title="Claude">
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-[15px]">{ai ? "Connected" : "Not connected"}</p>
-              <span className={`h-2.5 w-2.5 rounded-full ${ai ? "bg-carbs" : "bg-white/25"}`} aria-hidden />
-            </div>
-            <p className="mt-2 text-[13px] leading-relaxed text-muted">
+          <Disclosure
+            title="Claude"
+            icon={<Sparkles size={18} aria-hidden />}
+            hint={
+              <span className="flex items-center gap-1.5 font-sans">
+                <span className={`h-2 w-2 rounded-full ${ai ? "bg-carbs" : "bg-white/25"}`} aria-hidden />
+                {ai ? "Connected" : "Not connected"}
+              </span>
+            }
+          >
+            <p className="text-[13px] leading-relaxed text-muted">
               {ai
                 ? "Photo food logging, the coach and plan import are on. Usage is billed to your Anthropic account."
                 : "Add ANTHROPIC_API_KEY in Vercel (Settings, Environment Variables) and redeploy to turn on photo food logging, the coach and plan import."}
             </p>
-          </Card>
+          </Disclosure>
         </div>
       </div>
     </>

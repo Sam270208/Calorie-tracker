@@ -1,6 +1,6 @@
 import { FoodLog } from "@/components/food/FoodLog";
 import { FOOD_TABS } from "@/components/food/tabs";
-import { Card, Tabs } from "@/components/ui";
+import { Disclosure, Tabs } from "@/components/ui";
 import { ManualMetrics } from "@/components/wearables/ManualMetrics";
 import { hasAI } from "@/lib/ai/client";
 import { db } from "@/lib/db";
@@ -66,9 +66,9 @@ export default async function FoodPage({ searchParams }: { searchParams: Promise
           logged: (weekTotals.get(d)?.kcal ?? 0) > 0,
         }))}
       />
-      <Card title="Sleep, recovery and steps" className="mt-3 sm:mt-4">
+      <Disclosure title="Sleep, recovery and steps" hint="Enter by hand" className="mt-3 sm:mt-4">
         <ManualMetrics key={date} date={date} values={values} />
-      </Card>
+      </Disclosure>
     </>
   );
 }

@@ -2,8 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { ArrowDown, ArrowUp, Plus, Repeat, Trash2 } from "lucide-react";
-import { Button, Card, Field, Input, Select, cx } from "@/components/ui";
+import { ArrowDown, ArrowUp, ChevronDown, Plus, Repeat, Settings2, Trash2 } from "lucide-react";
+import { Button, Disclosure, Field, Input, Select, cx } from "@/components/ui";
 import { iconBtnCls } from "@/components/workouts/bits";
 import { ExercisePicker, type LibraryExercise } from "@/components/workouts/ExercisePicker";
 import { PERIODISATIONS } from "@/lib/training";
@@ -54,6 +54,8 @@ export function ProgramEditor({
   const [saved, setSaved] = useState(false);
   const [pending, start] = useTransition();
   const [picker, setPicker] = useState<Target | null>(null);
+  // One exercise is open for editing at a time; the rest read as one-line summaries.
+  const [openEx, setOpenEx] = useState<string | null>(null);
   const byId = new Map(library.map((e) => [e.id, e]));
   const gym = gyms.find((g) => g.id === p.gymProfileId);
 
@@ -95,7 +97,11 @@ export function ProgramEditor({
 
   return (
     <div className="space-y-3 pb-6 sm:space-y-4">
-      <Card title="Settings">
+      <Disclosure
+        title="Settings"
+        icon={<Settings2 size={18} aria-hidden />}
+        hint={`${p.goal === "strength" ? "Strength" : "Muscle"}${p.deloadEveryWeeks ? ` · deload every ${p.deloadEveryWeeks} wk` : ""}`}
+      >
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Name" className="sm:col-span-2">
             <Input value={p.name} onChange={(e) => update((d) => void (d.name = e.target.value))} />
@@ -139,7 +145,7 @@ export function ProgramEditor({
             <Input type="date" value={p.startDate ?? ""} onChange={(e) => update((d) => void (d.startDate = e.target.value || null))} />
           </Field>
         </div>
-      </Card>
+      </Disclosure>
 
       {p.days.map((day, di) => (
         <section key={day.id ?? `new-${di}`} className="card overflow-hidden">
@@ -151,13 +157,13 @@ export function ProgramEditor({
               onChange={(e) => update((d) => void (d.days[di].name = e.target.value))}
               className="h-11 min-w-0 flex-1 rounded-xl bg-transparent px-2 text-[20px] font-semibold tracking-[-0.02em] transition hover:bg-white/5 focus:bg-white/6 focus:outline-none"
             />
-            <button type="button" aria-label="Move day up" disabled={di === 0} onClick={() => update((d) => move(d.days, di, -1))} className={iconBtnCls}>
+            <button type="button" aria-label="Move day up" disabled={di === 0} onClick={() => (setOpenEx(null), update((d) => move(d.days, di, -1)))} className={iconBtnCls}>
               <ArrowUp size={18} />
             </button>
-            <button type="button" aria-label="Move day down" disabled={di === p.days.length - 1} onClick={() => update((d) => move(d.days, di, 1))} className={iconBtnCls}>
+            <button type="button" aria-label="Move day down" disabled={di === p.days.length - 1} onClick={() => (setOpenEx(null), update((d) => move(d.days, di, 1)))} className={iconBtnCls}>
               <ArrowDown size={18} />
             </button>
-            <button type="button" aria-label="Delete day" onClick={() => update((d) => void d.days.splice(di, 1))} className={iconBtnCls}>
+            <button type="button" aria-label="Delete day" onClick={() => (setOpenEx(null), update((d) => void d.days.splice(di, 1)))} className={iconBtnCls}>
               <Trash2 size={18} />
             </button>
           </div>
@@ -166,40 +172,72 @@ export function ProgramEditor({
             {day.exercises.map((ex, i) => {
               const info = byId.get(ex.exerciseId);
               const unavailable = gym && info && !gym.equipment.includes(info.equipment);
+              const key = `${di}:${i}`;
+              const isOpen = openEx === key;
               return (
-                <li key={ex.id ?? `n${i}-${ex.exerciseId}`} className="border-t border-line px-4 pb-4 pt-2 sm:px-5">
-                  <div className="flex flex-wrap items-center gap-x-2">
-                    <div className="min-w-0 flex-1 basis-52 py-1.5">
-                      <div className="truncate text-[15px] font-semibold">{info?.name ?? "Unknown exercise"}</div>
-                      <div className="truncate text-[12px] capitalize text-faint">
-                        {info?.muscleGroup} · {info?.equipment}
-                        {unavailable ? <span className="normal-case text-accent-soft"> · not at {gym.name}</span> : ""}
+                <li key={ex.id ?? `n${i}-${ex.exerciseId}`} className="border-t border-line">
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenEx(isOpen ? null : key)}
+                    className="flex min-h-[56px] w-full items-center gap-3 px-4 py-2 text-left transition hover:bg-white/4 sm:px-5"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15px] font-semibold">{info?.name ?? "Unknown exercise"}</span>
+                      <span className="num block truncate text-[12px] text-faint">
+                        {ex.sets} × {ex.repMin}
+                        {ex.repMax !== ex.repMin ? `–${ex.repMax}` : ""} · RIR {ex.targetRir} · rest {ex.restSeconds}s
+                        {ex.targetWeightKg != null ? ` · ${ex.targetWeightKg} kg` : ""}
+                        {ex.supersetGroup ? ` · superset ${ex.supersetGroup}` : ""}
+                        {unavailable ? <span className="text-accent-soft"> · not at {gym.name}</span> : ""}
+                      </span>
+                    </span>
+                    <ChevronDown size={18} aria-hidden className={cx("shrink-0 text-faint transition-transform duration-200", isOpen && "rotate-180")} />
+                  </button>
+                  {isOpen && (
+                    <div className="px-4 pb-4 sm:px-5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate text-[12px] capitalize text-faint">
+                          {info?.muscleGroup} · {info?.equipment}
+                        </span>
+                        <div className="-mr-2 flex">
+                          <button type="button" aria-label="Swap exercise" title="Swap" onClick={() => setPicker({ day: di, index: i })} className={iconBtnCls}>
+                            <Repeat size={17} />
+                          </button>
+                          <button
+                            type="button"
+                            aria-label="Move exercise up"
+                            disabled={i === 0}
+                            onClick={() => (setOpenEx(`${di}:${i - 1}`), update((d) => move(d.days[di].exercises, i, -1)))}
+                            className={iconBtnCls}
+                          >
+                            <ArrowUp size={17} />
+                          </button>
+                          <button
+                            type="button"
+                            aria-label="Move exercise down"
+                            disabled={i === day.exercises.length - 1}
+                            onClick={() => (setOpenEx(`${di}:${i + 1}`), update((d) => move(d.days[di].exercises, i, 1)))}
+                            className={iconBtnCls}
+                          >
+                            <ArrowDown size={17} />
+                          </button>
+                          <button type="button" aria-label="Remove exercise" onClick={() => (setOpenEx(null), update((d) => void d.days[di].exercises.splice(i, 1)))} className={iconBtnCls}>
+                            <Trash2 size={17} />
+                          </button>
+                        </div>
+                      </div>
+                      <div className="mt-1 grid grid-cols-4 gap-x-2 gap-y-2.5 sm:grid-cols-7">
+                        <NumCell label="Sets" value={ex.sets} onChange={(v) => setEx(di, i, { sets: v ?? 1 })} />
+                        <NumCell label="Min reps" value={ex.repMin} onChange={(v) => setEx(di, i, { repMin: v ?? 1 })} />
+                        <NumCell label="Max reps" value={ex.repMax} onChange={(v) => setEx(di, i, { repMax: v ?? 1 })} />
+                        <NumCell label="RIR" value={ex.targetRir} onChange={(v) => setEx(di, i, { targetRir: v ?? 0 })} />
+                        <NumCell label="Rest, s" value={ex.restSeconds} onChange={(v) => setEx(di, i, { restSeconds: v ?? 0 })} />
+                        <NumCell label="Weight, kg" value={ex.targetWeightKg} step="0.5" placeholder="auto" allowEmpty onChange={(v) => setEx(di, i, { targetWeightKg: v })} />
+                        <NumCell label="Superset" value={ex.supersetGroup} placeholder="–" allowEmpty onChange={(v) => setEx(di, i, { supersetGroup: v || null })} />
                       </div>
                     </div>
-                    <div className="-mx-2 flex sm:mx-0">
-                      <button type="button" aria-label="Swap exercise" title="Swap" onClick={() => setPicker({ day: di, index: i })} className={iconBtnCls}>
-                        <Repeat size={17} />
-                      </button>
-                      <button type="button" aria-label="Move exercise up" disabled={i === 0} onClick={() => update((d) => move(d.days[di].exercises, i, -1))} className={iconBtnCls}>
-                        <ArrowUp size={17} />
-                      </button>
-                      <button type="button" aria-label="Move exercise down" disabled={i === day.exercises.length - 1} onClick={() => update((d) => move(d.days[di].exercises, i, 1))} className={iconBtnCls}>
-                        <ArrowDown size={17} />
-                      </button>
-                      <button type="button" aria-label="Remove exercise" onClick={() => update((d) => void d.days[di].exercises.splice(i, 1))} className={iconBtnCls}>
-                        <Trash2 size={17} />
-                      </button>
-                    </div>
-                  </div>
-                  <div className="mt-1.5 grid grid-cols-4 gap-x-2 gap-y-2.5 sm:grid-cols-7">
-                    <NumCell label="Sets" value={ex.sets} onChange={(v) => setEx(di, i, { sets: v ?? 1 })} />
-                    <NumCell label="Min reps" value={ex.repMin} onChange={(v) => setEx(di, i, { repMin: v ?? 1 })} />
-                    <NumCell label="Max reps" value={ex.repMax} onChange={(v) => setEx(di, i, { repMax: v ?? 1 })} />
-                    <NumCell label="RIR" value={ex.targetRir} onChange={(v) => setEx(di, i, { targetRir: v ?? 0 })} />
-                    <NumCell label="Rest, s" value={ex.restSeconds} onChange={(v) => setEx(di, i, { restSeconds: v ?? 0 })} />
-                    <NumCell label="Weight, kg" value={ex.targetWeightKg} step="0.5" placeholder="auto" allowEmpty onChange={(v) => setEx(di, i, { targetWeightKg: v })} />
-                    <NumCell label="Superset" value={ex.supersetGroup} placeholder="–" allowEmpty onChange={(v) => setEx(di, i, { supersetGroup: v || null })} />
-                  </div>
+                  )}
                 </li>
               );
             })}
@@ -216,7 +254,7 @@ export function ProgramEditor({
       <Button type="button" className="w-full sm:w-auto" onClick={() => update((d) => void d.days.push({ name: `Day ${d.days.length + 1}`, exercises: [] }))}>
         <Plus size={17} strokeWidth={2.4} aria-hidden /> Add day
       </Button>
-      <p className="max-w-xl text-[13px] text-faint">Give two exercises on a day the same superset number to pair them. Leave weight on auto and your first session sets it.</p>
+      <p className="max-w-xl text-[13px] text-faint">Tap an exercise to edit it. Give two exercises on a day the same superset number to pair them. Leave weight on auto and your first session sets it.</p>
 
       <div className="glass fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 flex items-center justify-between gap-3 rounded-full p-2 pl-5 lg:inset-x-auto lg:bottom-8 lg:right-8 lg:min-w-[20rem]">
         <span className="min-w-0 truncate text-[14px] font-medium text-muted" role="status">

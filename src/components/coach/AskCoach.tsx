@@ -72,7 +72,7 @@ export function AskCoach({ enabled }: { enabled: boolean }) {
   };
 
   return (
-    <section className="card flex flex-col p-5" aria-label="Ask the coach">
+    <section className="card flex flex-col p-4 sm:p-5" aria-label="Ask the coach">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-1.5 text-[13px] font-semibold text-accent-soft">
           <MessageCircle size={15} aria-hidden /> Ask the coach
@@ -86,13 +86,12 @@ export function AskCoach({ enabled }: { enabled: boolean }) {
 
       {turns.length === 0 ? (
         <div>
-          <p className="text-[15px] text-muted">
-            {enabled ? "Ask anything about your training, food, weight or sleep. Answers come from your own data." : "Add an Anthropic API key in Vercel to turn this on."}
-          </p>
+          {!enabled && <p className="text-[15px] text-muted">Add an Anthropic API key in Vercel to turn this on.</p>}
           {enabled && (
-            <div className="mt-3 flex flex-wrap gap-2">
+            // One row that scrolls sideways: the suggestions never push the box down the page.
+            <div className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden">
               {STARTERS.map((s) => (
-                <button key={s} type="button" onClick={() => ask(s)} className="h-10 rounded-full bg-raised px-3.5 text-[14px] font-medium transition hover:bg-hover active:scale-[0.98]">
+                <button key={s} type="button" onClick={() => ask(s)} className="h-10 shrink-0 whitespace-nowrap rounded-full bg-raised px-3.5 text-[14px] font-medium transition hover:bg-hover active:scale-[0.98]">
                   {s}
                 </button>
               ))}
@@ -125,7 +124,7 @@ export function AskCoach({ enabled }: { enabled: boolean }) {
 
       {enabled && (
         <form
-          className="mt-4 flex items-end gap-2"
+          className="mt-3 flex items-end gap-2"
           onSubmit={(e) => {
             e.preventDefault();
             ask(input);

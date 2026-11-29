@@ -1,13 +1,12 @@
 import { CalendarClock, Flame, Scale, Target } from "lucide-react";
-import { Badge, Bar, Card, Figure, LinkButton, PageHeader, SectionTitle, Tile, fmt } from "@/components/ui";
+import { Badge, Bar, Disclosure, Figure, LinkButton, PageHeader, SectionTitle, Tile, fmt } from "@/components/ui";
 import { db } from "@/lib/db";
-import { WEEKDAYS, diffDays, fmtDay, toDay } from "@/lib/dates";
+import { diffDays, fmtDay, toDay } from "@/lib/dates";
 import { getNutritionState } from "@/lib/nutrition-data";
 
 export const metadata = { title: "Strategy" };
 
 const fmtRate = (r: number) => `${r > 0 ? "+" : r < 0 ? "−" : ""}${Math.abs(r).toFixed(2)}`;
-const Sub = ({ children }: { children: React.ReactNode }) => <p className="mt-2 text-[12px] leading-snug text-faint">{children}</p>;
 
 export default async function StrategyPage() {
   const [s, history] = await Promise.all([
@@ -23,7 +22,6 @@ export default async function StrategyPage() {
     <>
       <PageHeader
         title="Strategy"
-        subtitle="Your goal, this week's targets, and what your own data says you burn."
         actions={
           <LinkButton href="/strategy/check-in" variant={s.checkInDue ? "primary" : "soft"}>
             {s.checkInDue ? "Start check-in" : "Check in early"}
@@ -31,64 +29,76 @@ export default async function StrategyPage() {
         }
       />
       {!settings.onboarded && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[22px] bg-accent/12 p-5">
-          <p className="text-[15px]">These numbers use default details. Add your own to get proper targets.</p>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-accent/12 px-4 py-3">
+          <p className="text-[15px] font-semibold">These numbers use default details.</p>
           <LinkButton href="/settings" variant="primary" size="sm">
             Open settings
           </LinkButton>
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <Tile label="Goal" icon={<Target size={15} aria-hidden />} color="var(--color-protein)">
-          <Figure value={goalFigure} unit={settings.goal === "maintain" ? undefined : "kg / wk"} />
-          <Sub>{s.rate != null ? `Trend is moving ${fmtRate(s.rate)} kg a week` : "Needs a week of weigh-ins to measure"}</Sub>
-        </Tile>
-        <Tile label="Trend weight" icon={<Scale size={15} aria-hidden />} color="var(--color-protein)" href="/progress">
-          <Figure value={s.currentWeight.toFixed(1)} unit="kg" />
-          <Sub>{s.hasWeighIns ? "Smoothed from your weigh-ins" : "From settings, no weigh-ins yet"}</Sub>
-        </Tile>
-        <Tile label="Expenditure" icon={<Flame size={15} aria-hidden />} color="var(--color-accent-soft)" action={<Badge tone={live ? "accent" : "neutral"}>{live ? "Live" : "Holding"}</Badge>}>
-          <Figure value={fmt(s.tdee)} unit="kcal" />
-          <Sub>{live ? "From your own data, updated daily" : s.tdeeSource === "last" ? "Your last estimate" : "Formula starting point"}</Sub>
-        </Tile>
-        <Tile label="Next check-in" icon={<CalendarClock size={15} aria-hidden />} color="var(--color-accent-soft)" href="/strategy/check-in">
-          <Figure value={days <= 0 ? "Ready" : days} unit={days <= 0 ? undefined : days === 1 ? "day" : "days"} />
-          <Sub>{days <= 0 ? "Takes under a minute" : `${fmtDay(s.checkInDate, { weekday: "long", day: "numeric", month: "short" })}. Every ${WEEKDAYS[settings.checkInDay]}`}</Sub>
-        </Tile>
-      </div>
-
-      <SectionTitle>Daily targets</SectionTitle>
-      <Card>
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <Figure value={fmt(targets.calories)} unit="kcal" size="lg" />
+      {/* What to eat each day is the answer this screen exists to give, so it leads. */}
+      <section className="card-hero p-4 sm:p-5">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h2 className="flex items-center gap-1.5 text-[13px] font-semibold text-accent-soft">
+            <Flame size={15} aria-hidden /> Daily targets
+          </h2>
           <Badge>{s.target ? `Since ${fmtDay(s.target.weekStart, { day: "numeric", month: "short" })}` : "Starting estimate"}</Badge>
         </div>
-        <div className="mt-6 grid grid-cols-3 gap-4">
+        <div className="num text-[44px] font-semibold leading-none">
+          {fmt(targets.calories)}
+          <span className="ml-1.5 font-sans text-[15px] font-medium tracking-normal text-muted">kcal</span>
+        </div>
+        <div className="mt-5 grid grid-cols-3 gap-4">
           {(
             [
-              ["Protein", targets.protein, targets.protein * 4, "var(--color-protein)", `${settings.proteinPerKg} g per kg`],
-              ["Carbs", targets.carbs, targets.carbs * 4, "var(--color-carbs)", "The remainder"],
-              ["Fat", targets.fat, targets.fat * 9, "var(--color-fat)", "About 25% of calories"],
+              ["Protein", targets.protein, targets.protein * 4, "var(--color-protein)"],
+              ["Carbs", targets.carbs, targets.carbs * 4, "var(--color-carbs)"],
+              ["Fat", targets.fat, targets.fat * 9, "var(--color-fat)"],
             ] as const
-          ).map(([label, g, kcal, color, how]) => (
+          ).map(([label, g, kcal, color]) => (
             <div key={label} className="min-w-0">
               <div className="text-[12px] font-semibold" style={{ color }}>
                 {label}
               </div>
-              <div className="num mb-2 mt-0.5 text-[22px] font-semibold leading-tight">
+              <div className="num mb-2 mt-0.5 text-[20px] font-semibold leading-tight">
                 {g}
                 <span className="ml-0.5 font-sans text-[13px] font-medium tracking-normal text-muted">g</span>
               </div>
               <Bar value={kcal} max={targets.calories} color={color} />
-              <div className="mt-2 text-[12px] leading-snug text-faint">{how}</div>
             </div>
           ))}
         </div>
-      </Card>
+      </section>
 
-      <SectionTitle>How expenditure is worked out</SectionTitle>
-      <Card>
+      <SectionTitle>Where you are</SectionTitle>
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <Tile label="Goal" icon={<Target size={15} aria-hidden />} color="var(--color-protein)" sub={s.rate != null ? `Trend is ${fmtRate(s.rate)} kg / wk` : "Needs a week of weigh-ins"}>
+          <Figure value={goalFigure} unit={settings.goal === "maintain" ? undefined : "kg / wk"} />
+        </Tile>
+        <Tile label="Trend weight" icon={<Scale size={15} aria-hidden />} color="var(--color-protein)" href="/progress" sub={s.hasWeighIns ? "From your weigh-ins" : "From settings"}>
+          <Figure value={s.currentWeight.toFixed(1)} unit="kg" />
+        </Tile>
+        <Tile
+          label="Expenditure"
+          icon={<Flame size={15} aria-hidden />}
+          color="var(--color-accent-soft)"
+          sub={live ? "Live, from your data" : s.tdeeSource === "last" ? "Holding your last estimate" : "Formula starting point"}
+        >
+          <Figure value={fmt(s.tdee)} unit="kcal" />
+        </Tile>
+        <Tile
+          label="Next check-in"
+          icon={<CalendarClock size={15} aria-hidden />}
+          color="var(--color-accent-soft)"
+          href="/strategy/check-in"
+          sub={days <= 0 ? "Takes under a minute" : fmtDay(s.checkInDate, { weekday: "long", day: "numeric", month: "short" })}
+        >
+          <Figure value={days <= 0 ? "Ready" : days} unit={days <= 0 ? undefined : days === 1 ? "day" : "days"} />
+        </Tile>
+      </div>
+
+      <Disclosure title="How expenditure is worked out" className="mt-3 sm:mt-4">
         {live ? (
           <div className="grid grid-cols-3 gap-4">
             {(
@@ -114,33 +124,29 @@ export default async function StrategyPage() {
         )}
         <p className="mt-4 border-t border-line pt-3.5 text-[13px] leading-relaxed text-muted">
           Over the last 14 days: average calories eaten, plus 7,700 kcal for every kilogram your trend weight dropped, divided by the days. It gets more accurate after 2 to 3 weeks
-          of consistent logging.
+          of consistent logging. Protein is {settings.proteinPerKg} g per kg, fat about 25% of calories, carbs the remainder.
         </p>
-      </Card>
+      </Disclosure>
 
       {history.length > 0 && (
         <>
           <SectionTitle>Target history</SectionTitle>
-          <section className="card overflow-hidden">
-            <ul>
-              {history.map((h, i) => (
-                <li key={h.id} className="px-5">
-                  <div className={`flex min-h-[56px] items-center justify-between gap-4 py-2.5 ${i > 0 ? "border-t border-line" : ""}`}>
-                    <div className="min-w-0">
-                      <div className="text-[15px]">{fmtDay(toDay(h.createdAt), { day: "numeric", month: "short", year: "numeric" })}</div>
-                      {h.note && <div className="truncate text-[12px] text-faint">{h.note}</div>}
-                    </div>
-                    <div className="text-right">
-                      <div className="num text-[15px] font-semibold">{fmt(h.calories)} kcal</div>
-                      <div className="num text-[12px] text-faint">
-                        P {h.protein} · C {h.carbs} · F {h.fat}
-                      </div>
-                    </div>
+          <ul className="rows">
+            {history.map((h) => (
+              <li key={h.id} className="flex min-h-12 items-center justify-between gap-4 py-2">
+                <div className="min-w-0">
+                  <div className="text-[15px]">{fmtDay(toDay(h.createdAt), { day: "numeric", month: "short", year: "numeric" })}</div>
+                  {h.note && <div className="truncate text-[12px] text-faint">{h.note}</div>}
+                </div>
+                <div className="shrink-0 text-right">
+                  <div className="num text-[15px] font-semibold">{fmt(h.calories)} kcal</div>
+                  <div className="num text-[12px] text-faint">
+                    P {h.protein} · C {h.carbs} · F {h.fat}
                   </div>
-                </li>
-              ))}
-            </ul>
-          </section>
+                </div>
+              </li>
+            ))}
+          </ul>
         </>
       )}
     </>

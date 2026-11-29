@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Check, ChevronLeft, ChevronRight, Dumbbell, Play, Plus, Watch } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Dumbbell, Play, Plus, Watch } from "lucide-react";
 import { Submit } from "@/components/client";
-import { Badge, Field, Input, LinkButton, PageHeader, SectionTitle, Select, cx } from "@/components/ui";
+import { Badge, Disclosure, Field, Input, LinkButton, PageHeader, SectionTitle, Select, cx } from "@/components/ui";
 import { CatLabel } from "@/components/workouts/bits";
 import { MuscleMapCard } from "@/components/workouts/MuscleMapCard";
 import { db } from "@/lib/db";
@@ -11,8 +11,6 @@ import { startOneOff, startProgramSession } from "./actions";
 import { nextProgramDayId } from "./data";
 
 export const metadata = { title: "Workouts" };
-
-const PROVIDER_LABEL: Record<string, string> = { hume: "Hume Band", luna: "Luna Ring", apple_health: "Apple Health", spike: "Spike", manual: "Manual" };
 
 export default async function WorkoutsPage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
   const day = today();
@@ -40,17 +38,42 @@ export default async function WorkoutsPage({ searchParams }: { searchParams: Pro
   const plan = program ? sessionPlan(program, day, sessionCount) : null;
   const defaultGym = program?.gymProfileId ?? gyms.find((g) => g.isDefault)?.id ?? gyms[0]?.id ?? "";
 
-  const gymSelect = (
-    <Field label="Gym">
-      <Select name="gymProfileId" defaultValue={defaultGym}>
-        {gyms.map((g) => (
-          <option key={g.id} value={g.id}>
-            {g.name}
-          </option>
-        ))}
-      </Select>
-    </Field>
-  );
+  // One gym: nothing to choose, so it is sent along silently.
+  const gymSelect =
+    gyms.length > 1 ? (
+      <Field label="Gym">
+        <Select name="gymProfileId" defaultValue={defaultGym}>
+          {gyms.map((g) => (
+            <option key={g.id} value={g.id}>
+              {g.name}
+            </option>
+          ))}
+        </Select>
+      </Field>
+    ) : (
+      <input type="hidden" name="gymProfileId" value={defaultGym} />
+    );
+
+  const sessionRow = (s: (typeof sessions)[number]) => {
+    const sets = s.exercises.reduce((n, e) => n + e._count.setLogs, 0);
+    return (
+      <li key={s.id}>
+        <Link href={`/workouts/${s.id}`} className="-mx-2 flex min-h-12 items-center gap-2.5 rounded-xl px-2 transition hover:bg-white/5">
+          <span className="flex min-w-0 flex-1 items-center gap-2">
+            <span className="truncate text-[15px] font-semibold">{s.name}</span>
+            {!s.finishedAt && <Badge tone="accent">In progress</Badge>}
+            {s.isDeload && <Badge tone="cool">Lighter</Badge>}
+          </span>
+          <span className="num shrink-0 text-[13px] text-faint">
+            {fmtDay(s.date, { weekday: "short", day: "numeric" })} · {sets} {sets === 1 ? "set" : "sets"}
+            {s.durationMin ? ` · ${s.durationMin} min` : ""}
+          </span>
+          <ChevronRight size={16} className="shrink-0 text-faint" aria-hidden />
+        </Link>
+      </li>
+    );
+  };
+  const SHOWN = 5;
 
   // Calendar cells, Monday first.
   const lead = (weekday(first) + 6) % 7;
@@ -78,7 +101,7 @@ export default async function WorkoutsPage({ searchParams }: { searchParams: Pro
       />
 
       {inProgress && (
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-[22px] bg-accent/12 p-5 sm:mb-4">
+        <div className="card-hero mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 p-4 sm:mb-4 sm:p-5">
           <div className="min-w-0">
             <div className="text-[13px] font-semibold text-accent-soft">In progress · {fmtDay(inProgress.date)}</div>
             <div className="mt-0.5 truncate text-[20px] font-semibold tracking-[-0.02em]">{inProgress.name}</div>
@@ -89,29 +112,33 @@ export default async function WorkoutsPage({ searchParams }: { searchParams: Pro
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-2">
-        <section className="card flex flex-col p-5">
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <CatLabel icon={<Dumbbell size={15} aria-hidden />}>{program ? program.name : "Program workout"}</CatLabel>
+      <div className="grid grid-cols-1 items-start gap-3 sm:gap-4 lg:grid-cols-2">
+        <section className={cx("flex flex-col p-4 sm:p-5", inProgress ? "card" : "card-hero")}>
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <CatLabel icon={<Dumbbell size={15} aria-hidden />} color={inProgress ? undefined : "var(--color-accent-soft)"}>
+              {program ? program.name : "Program workout"}
+            </CatLabel>
             {plan && <span className="num shrink-0 text-[12px] font-medium text-faint">{plan.label}</span>}
           </div>
           {program && program.days.length > 0 ? (
             <form action={startProgramSession} className="flex flex-1 flex-col gap-4">
-              <fieldset className="space-y-1.5">
-                <legend className="sr-only">Program day</legend>
-                {program.days.map((d) => (
-                  <label key={d.id} className="flex min-h-[56px] cursor-pointer items-center gap-3 rounded-2xl bg-raised px-4 transition hover:bg-hover has-[:checked]:bg-accent/14 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent">
-                    <input type="radio" name="programDayId" value={d.id} defaultChecked={d.id === nextDayId} className="peer sr-only" />
-                    <span className="grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full border-[1.5px] border-white/25 text-[#1c1100] transition peer-checked:border-accent peer-checked:bg-accent [&>svg]:opacity-0 peer-checked:[&>svg]:opacity-100">
-                      <Check size={13} strokeWidth={3.2} aria-hidden />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[15px] font-semibold">{d.name}</span>
-                      <span className="num block text-[12px] text-faint">{d._count.exercises} exercises</span>
-                    </span>
-                    {d.id === nextDayId && <Badge tone="accent">Up next</Badge>}
-                  </label>
-                ))}
+              <fieldset>
+                <legend className="mb-2.5 text-[20px] font-bold tracking-[-0.02em]">Pick a day</legend>
+                <div className="grid grid-cols-2 gap-2">
+                  {program.days.map((d) => (
+                    <label
+                      key={d.id}
+                      className="flex min-h-[52px] cursor-pointer flex-col justify-center rounded-2xl bg-white/7 px-3.5 transition hover:bg-white/10 has-[:checked]:bg-accent has-[:checked]:text-[#1c1100] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-ink"
+                    >
+                      <input type="radio" name="programDayId" value={d.id} defaultChecked={d.id === nextDayId} className="sr-only" />
+                      <span className="truncate text-[15px] font-semibold leading-tight">{d.name}</span>
+                      <span className="num truncate text-[12px] leading-tight opacity-60">
+                        {d.id === nextDayId ? "Up next · " : ""}
+                        {d._count.exercises} exercises
+                      </span>
+                    </label>
+                  ))}
+                </div>
               </fieldset>
               {gymSelect}
               <Submit size="lg" variant={inProgress ? "soft" : "primary"} className="mt-auto w-full" pendingText="Starting…">
@@ -119,36 +146,31 @@ export default async function WorkoutsPage({ searchParams }: { searchParams: Pro
               </Submit>
             </form>
           ) : (
-            <div className="flex flex-1 flex-col items-center justify-center py-6 text-center">
+            <div className="flex flex-1 flex-col items-center justify-center py-4 text-center">
               <p className="text-[17px] font-semibold">No active program</p>
-              <p className="mt-1.5 max-w-xs text-[14px] text-muted">Generate or build one and make it active to get your days here.</p>
-              <LinkButton href="/programs" variant={inProgress ? "soft" : "primary"} className="mt-5">
+              <p className="mt-1 max-w-xs text-[14px] text-muted">Make one active to get your days here.</p>
+              <LinkButton href="/programs" variant={inProgress ? "soft" : "primary"} className="mt-4">
                 Choose a program
               </LinkButton>
             </div>
           )}
         </section>
 
-        <section className="card flex flex-col p-5">
-          <div className="mb-4">
-            <CatLabel icon={<Plus size={15} strokeWidth={2.6} aria-hidden />}>One-off workout</CatLabel>
-          </div>
-          <form action={startOneOff} className="flex flex-1 flex-col gap-4">
+        <Disclosure title="One-off workout" hint="No program needed" icon={<Plus size={18} strokeWidth={2.4} aria-hidden />}>
+          <form action={startOneOff} className="flex flex-col gap-4">
             <Field label="Name">
               <Input name="name" placeholder="e.g. Hotel gym session" />
             </Field>
             {gymSelect}
-            <p className="text-[13px] text-faint">Add exercises as you go. No program needed.</p>
-            <Submit variant="soft" size="lg" className="mt-auto w-full" pendingText="Starting…">
+            <Submit variant="soft" size="lg" className="w-full" pendingText="Starting…">
               Start empty workout
             </Submit>
           </form>
-        </section>
+        </Disclosure>
       </div>
 
-      <div className="mt-3 sm:mt-4">
-        <MuscleMapCard />
-      </div>
+      <SectionTitle action={<span className="text-[13px] text-faint">Last 7 days</span>}>Muscles trained</SectionTitle>
+      <MuscleMapCard />
 
       <SectionTitle
         action={
@@ -209,65 +231,39 @@ export default async function WorkoutsPage({ searchParams }: { searchParams: Pro
           </div>
         </section>
 
-        <div className="space-y-3 sm:space-y-4">
-          <section className="card overflow-hidden">
-            {sessions.length === 0 ? (
-              <p className="px-5 py-10 text-center text-[14px] text-faint">No workouts logged this month.</p>
-            ) : (
-              <ul>
-                {sessions.map((s, i) => {
-                  const sets = s.exercises.reduce((n, e) => n + e._count.setLogs, 0);
-                  return (
-                    <li key={s.id}>
-                      <Link href={`/workouts/${s.id}`} className="flex min-h-[64px] items-center gap-3 pl-5 pr-3 transition hover:bg-white/4">
-                        <span className={cx("flex min-w-0 flex-1 items-center gap-3 self-stretch py-3", i > 0 && "border-t border-line")}>
-                          <span className="min-w-0 flex-1">
-                            <span className="flex items-center gap-2">
-                              <span className="truncate text-[15px] font-semibold">{s.name}</span>
-                              {!s.finishedAt && <Badge tone="accent">In progress</Badge>}
-                              {s.isDeload && <Badge tone="cool">Lighter</Badge>}
-                            </span>
-                            <span className="num mt-0.5 block truncate text-[12px] text-faint">
-                              {fmtDay(s.date)} · {sets} {sets === 1 ? "set" : "sets"}{s.durationMin ? ` · ${s.durationMin} min` : ""}
-                              {s.exercises.length ? ` · ${s.exercises.map((e) => e.exercise.name).join(", ")}` : ""}
-                            </span>
-                          </span>
-                          <ChevronRight size={16} className="shrink-0 text-faint" aria-hidden />
-                        </span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
+        <div className="space-y-5">
+          {sessions.length === 0 ? (
+            <p className="py-6 text-center text-[14px] text-faint">No workouts logged this month.</p>
+          ) : (
+            <div>
+              <ul className="rows">{sessions.slice(0, SHOWN).map(sessionRow)}</ul>
+              {sessions.length > SHOWN && (
+                <details className="group/more border-t border-line">
+                  <summary className="flex min-h-12 cursor-pointer select-none list-none items-center justify-center gap-1 text-[14px] font-semibold text-accent-soft group-open/more:hidden [&::-webkit-details-marker]:hidden">
+                    Show {sessions.length - SHOWN} more <ChevronDown size={16} aria-hidden />
+                  </summary>
+                  <ul className="rows">{sessions.slice(SHOWN).map(sessionRow)}</ul>
+                </details>
+              )}
+            </div>
+          )}
 
           {imported.length > 0 && (
-            <section className="card overflow-hidden">
-              <div className="px-5 pb-1 pt-4">
-                <CatLabel color="var(--color-protein)" icon={<Watch size={15} aria-hidden />}>
-                  Imported from devices
-                </CatLabel>
-              </div>
-              <ul>
-                {imported.map((w, i) => (
-                  <li key={w.id} className="flex min-h-[60px] items-center pl-5 pr-5">
-                    <div className={cx("flex min-w-0 flex-1 items-center gap-3 self-stretch py-3", i > 0 && "border-t border-line")}>
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate text-[15px] font-medium">{w.type}</div>
-                        <div className="num mt-0.5 truncate text-[12px] text-faint">
-                          {fmtDay(w.date)} · {Math.round(w.durationMinutes)} min
-                          {w.calories != null ? ` · ${Math.round(w.calories)} kcal` : ""}
-                          {w.avgHr != null ? ` · avg ${Math.round(w.avgHr)} bpm` : ""}
-                          {w.notes ? ` · ${w.notes}` : ""}
-                        </div>
-                      </div>
-                      <Badge tone="cool">{PROVIDER_LABEL[w.provider] ?? w.provider}</Badge>
-                    </div>
+            <section>
+              <CatLabel color="var(--color-protein)" icon={<Watch size={15} aria-hidden />} className="mb-1">
+                From your devices
+              </CatLabel>
+              <ul className="rows">
+                {imported.map((w) => (
+                  <li key={w.id} className="flex min-h-12 items-center gap-2.5">
+                    <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{w.type}</span>
+                    <span className="num shrink-0 text-[13px] text-faint">
+                      {fmtDay(w.date, { weekday: "short", day: "numeric" })} · {Math.round(w.durationMinutes)} min
+                      {w.calories != null ? ` · ${Math.round(w.calories)} kcal` : ""}
+                    </span>
                   </li>
                 ))}
               </ul>
-              <p className="border-t border-line px-5 py-3 text-[12px] text-faint">Kept as their own record. They are never turned into program sets.</p>
             </section>
           )}
         </div>

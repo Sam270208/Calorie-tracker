@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Check, Copy, Download, ExternalLink, Smartphone } from "lucide-react";
+import { Check, ChevronDown, Copy, Download, ExternalLink, Smartphone } from "lucide-react";
 import { Badge, Button } from "@/components/ui";
 import { createIngestToken, revokeIngestToken } from "./actions";
 
@@ -28,6 +28,9 @@ function CopyRow({ label, value }: { label: string; value: string }) {
   );
 }
 
+const summaryCls = "flex min-h-12 cursor-pointer select-none list-none items-center justify-between gap-3 text-[15px] font-semibold [&::-webkit-details-marker]:hidden";
+const chev = <ChevronDown size={18} aria-hidden className="shrink-0 text-faint transition-transform duration-200 group-open/s:rotate-180" />;
+
 const APP_STORE = "https://apps.apple.com/app/health-auto-export-json-csv/id1115567069";
 
 // Health Auto Export fills in a whole automation from one link (its documented
@@ -47,16 +50,15 @@ export function ShortcutSetup({ connected, lastSync }: { connected: boolean; las
   const url = typeof window !== "undefined" ? `${window.location.origin}/api/ingest/health` : "/api/ingest/health";
 
   return (
-    <section className="card p-5">
-      <div className="mb-3 flex items-center justify-between gap-3">
+    <section className="card p-4 sm:p-5">
+      <div className="mb-2 flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-1.5 text-[13px] font-semibold text-carbs">
-          <Smartphone size={15} aria-hidden /> Automatic sync from Apple Health
+          <Smartphone size={15} aria-hidden /> Apple Health, automatic
         </h2>
         <Badge tone={connected ? "accent" : "neutral"}>{connected ? "Token active" : "Not set up"}</Badge>
       </div>
-      <p className="text-[15px] text-muted">
-        Your iPhone can send your sleep, HRV, resting heart rate, steps and weight here on its own. Your Luna Ring and Hume Band both write to Apple Health, so this covers
-        them without waiting for an API.
+      <p className="text-[14px] leading-snug text-muted">
+        Your iPhone sends sleep, HRV, resting heart rate, steps and weight here on its own. Luna Ring and Hume Band both write to Apple Health, so this covers them too.
       </p>
       {lastSync && <p className="mt-2 text-[13px] text-faint">Last received: {lastSync}</p>}
 
@@ -104,8 +106,8 @@ export function ShortcutSetup({ connected, lastSync }: { connected: boolean; las
         </div>
       )}
 
-      <details className="mt-4 border-t border-line pt-3" open>
-        <summary className="flex min-h-11 cursor-pointer list-none items-center text-[15px] font-medium">Free: the ready-made Shortcut (about 2 minutes)</summary>
+      <details className="group/s mt-4 border-t border-line pt-1">
+        <summary className={summaryCls}>Free: the ready-made Shortcut, about 2 minutes{chev}</summary>
         <ol className="mt-2 list-decimal space-y-2.5 pl-5 text-[14px] leading-relaxed text-muted">
           <li>
             On your iPhone, tap <b className="text-fg">{connected ? "Create a new token" : "Create my token"}</b> above, then <b className="text-fg">Copy</b> next to your sync link.
@@ -130,8 +132,8 @@ export function ShortcutSetup({ connected, lastSync }: { connected: boolean; las
         </p>
       </details>
 
-      <details className="mt-1 border-t border-line pt-3">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center text-[15px] font-medium">Paid: the Health Auto Export app</summary>
+      <details className="group/s border-t border-line pt-1">
+        <summary className={summaryCls}>Paid: the Health Auto Export app{chev}</summary>
         <ol className="mt-2 list-decimal space-y-2.5 pl-5 text-[14px] leading-relaxed text-muted">
           <li>
             Install{" "}
@@ -154,8 +156,8 @@ export function ShortcutSetup({ connected, lastSync }: { connected: boolean; las
         </p>
       </details>
 
-      <details className="mt-1 border-t border-line pt-3">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center text-[15px] font-medium">Build a Shortcut yourself (about 10 minutes, once)</summary>
+      <details className="group/s border-t border-line pt-1">
+        <summary className={summaryCls}>Build a Shortcut yourself, about 10 minutes{chev}</summary>
         <ol className="mt-2 list-decimal space-y-2.5 pl-5 text-[14px] leading-relaxed text-muted">
           <li>
             Open the <b className="text-fg">Shortcuts</b> app, tap <b className="text-fg">+</b>, and name it “Sync to Ember”.

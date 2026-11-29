@@ -1,6 +1,6 @@
 import { Footprints, HeartPulse, Moon, Thermometer, Wind } from "lucide-react";
 import { BarChart, LineChart } from "@/components/charts";
-import { EmptyState, Figure, LinkButton, Tile } from "@/components/ui";
+import { EmptyState, Figure, LinkButton, SectionTitle, Tile } from "@/components/ui";
 import { addDays, rangeDays, today } from "@/lib/dates";
 import { fmtSleep, getDailyMetrics } from "@/lib/wearables/read";
 
@@ -15,7 +15,7 @@ const STAGE = "#bf5af2";
 /** One chart card. Charts share a viewBox width, so phones get a taller drawing to stay readable. */
 function Chart({ title, color, icon, children }: { title: string; color: string; icon?: React.ReactNode; children: (height: number) => React.ReactNode }) {
   return (
-    <section className="card p-5">
+    <section className="card p-4 sm:p-5">
       <h2 className="mb-3 flex items-center gap-1.5 text-[13px] font-semibold" style={{ color }}>
         {icon}
         {title}
@@ -56,26 +56,24 @@ export async function RecoveryInsights({ days = 90 }: { days?: number }) {
   const steps = avg7("steps");
 
   return (
-    <div className="space-y-3 sm:space-y-4">
+    <div>
+      <SectionTitle>7-day averages</SectionTitle>
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Tile label="Sleep" icon={<Moon size={15} aria-hidden />} color={SLEEP}>
           <Figure value={sleep != null ? fmtSleep(sleep) : "–"} />
-          <p className="mt-2 text-[12px] text-faint">7-day average</p>
         </Tile>
         <Tile label="HRV" icon={<HeartPulse size={15} aria-hidden />} color={HEART}>
           <Figure value={hrv != null ? Math.round(hrv) : "–"} unit={hrv != null ? "ms" : undefined} />
-          <p className="mt-2 text-[12px] text-faint">7-day average</p>
         </Tile>
         <Tile label="Resting HR" icon={<HeartPulse size={15} aria-hidden />} color={HEART}>
           <Figure value={rhr != null ? Math.round(rhr) : "–"} unit={rhr != null ? "bpm" : undefined} />
-          <p className="mt-2 text-[12px] text-faint">7-day average</p>
         </Tile>
         <Tile label="Steps" icon={<Footprints size={15} aria-hidden />} color={ACTIVITY}>
           <Figure value={steps != null ? Math.round(steps).toLocaleString("en-AU") : "–"} />
-          <p className="mt-2 text-[12px] text-faint">7-day average</p>
         </Tile>
       </div>
 
+      <SectionTitle>Day by day</SectionTitle>
       <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
         {has("sleepMinutes") && (
           <Chart title="Sleep duration" color={SLEEP} icon={<Moon size={15} aria-hidden />}>

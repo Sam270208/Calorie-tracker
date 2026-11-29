@@ -1,4 +1,4 @@
-import { HeartPulse, Play } from "lucide-react";
+import { ChevronDown, HeartPulse, Play } from "lucide-react";
 import { movePlanned, startPlanned } from "@/app/(app)/coach/actions";
 import { Submit } from "@/components/client";
 import { LinkButton, Ring, cx } from "@/components/ui";
@@ -26,62 +26,64 @@ export function MorningCheck({ check, plan }: { check: Check; plan: PlanState })
   const canMove = slot && !slot.sessionId && tomorrow <= plan.sunday && !plan.items.some((i) => i.date === tomorrow && i.status !== "skipped");
 
   return (
-    <section className="card mb-3 p-5 sm:mb-4" aria-label="Morning readiness check">
-      <div className="mb-4 flex items-center justify-between gap-3">
+    <section className="card flex h-full flex-col p-4 sm:p-5" aria-label="Morning readiness check">
+      <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-1.5 text-[13px] font-semibold text-sleep">
-          <HeartPulse size={15} aria-hidden /> Readiness today
+          <HeartPulse size={15} aria-hidden /> Readiness
         </h2>
         <FeelButtons feel={check.feel} />
       </div>
 
-      <div className="flex items-center gap-4 sm:gap-6">
-        <Ring value={check.score ?? 0} max={100} size={92} stroke={9} from={tone.from} to={tone.to}>
-          <div>
-            <div className="num text-[26px] font-semibold leading-none">{check.score ?? "–"}</div>
-            <div className="mt-1 text-[10px] font-medium uppercase tracking-wide text-faint">of 100</div>
-          </div>
+      <div className="flex items-center gap-3.5">
+        <Ring value={check.score ?? 0} max={100} size={60} stroke={6} from={tone.from} to={tone.to}>
+          <div className="num text-[20px] font-semibold leading-none">{check.score ?? "–"}</div>
         </Ring>
         <div className="min-w-0 flex-1">
-          <p className={cx("text-[20px] font-bold leading-tight tracking-[-0.02em]", check.level !== "unknown" && tone.text)}>{check.headline}</p>
-          <p className="mt-1 text-[14px] leading-snug text-muted">{check.advice}</p>
+          <p className={cx("text-[17px] font-bold leading-tight tracking-[-0.01em]", check.level !== "unknown" && tone.text)}>{check.headline}</p>
+          <p className="mt-0.5 text-[13px] leading-snug text-muted">{check.advice}</p>
         </div>
       </div>
 
       {check.reasons.length > 0 && (
-        <ul className="mt-4 flex flex-wrap gap-1.5">
-          {check.reasons.map((r) => (
-            <li key={r} className="rounded-full bg-white/6 px-3 py-1.5 text-[12px] text-muted">
-              {r}
-            </li>
-          ))}
-        </ul>
+        <details className="group/why mt-1">
+          <summary className="flex h-11 cursor-pointer select-none list-none items-center gap-1 text-[13px] font-medium text-faint [&::-webkit-details-marker]:hidden">
+            Why this score
+            <ChevronDown size={15} aria-hidden className="transition-transform duration-200 group-open/why:rotate-180" />
+          </summary>
+          <ul className="space-y-1 pb-1 text-[13px] text-muted">
+            {check.reasons.map((r) => (
+              <li key={r} className="flex gap-2">
+                <span aria-hidden className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-white/30" />
+                {r}
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-        <p className="min-w-0 flex-1 basis-40 text-[15px]">
+      <div className={cx("mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2.5 border-t border-line pt-3", check.reasons.length === 0 && "mt-3")}>
+        <p className="min-w-0 flex-1 basis-40 text-[14px]">
           {slot ? (
             <>
-              <span className="text-muted">Today: </span>
+              <span className="text-muted">Today </span>
               <span className="font-semibold">{slot.name}</span>
             </>
           ) : doneToday ? (
-            <span className="text-muted">
-              {doneToday.name} is done for today.
-            </span>
+            <span className="text-muted">{doneToday.name} is done for today.</span>
           ) : (
-            <span className="text-muted">{plan.program ? "Nothing planned today. Enjoy the rest day." : "No program set up yet."}</span>
+            <span className="text-muted">{plan.program ? "Rest day. Nothing planned." : "No program set up yet."}</span>
           )}
         </p>
         {slot &&
           (slot.sessionId ? (
-            <LinkButton href={`/workouts/${slot.sessionId}`} variant="primary">
+            <LinkButton size="sm" href={`/workouts/${slot.sessionId}`} variant="primary">
               Resume
             </LinkButton>
           ) : (
             <div className="flex flex-wrap gap-2">
               {check.level === "easy" && canMove && (
                 <form action={movePlanned.bind(null, slot.id, tomorrow)}>
-                  <Submit variant="soft" pendingText="Moving…">
+                  <Submit size="sm" variant="soft" pendingText="Moving…">
                     Move to tomorrow
                   </Submit>
                 </form>
@@ -90,14 +92,14 @@ export function MorningCheck({ check, plan }: { check: Check; plan: PlanState })
                 <form action={startPlanned}>
                   <input type="hidden" name="planId" value={slot.id} />
                   <input type="hidden" name="lighter" value="1" />
-                  <Submit variant={check.level === "easy" ? "primary" : "soft"} pendingText="Starting…">
+                  <Submit size="sm" variant={check.level === "easy" ? "primary" : "soft"} pendingText="Starting…">
                     Start lighter
                   </Submit>
                 </form>
               )}
               <form action={startPlanned}>
                 <input type="hidden" name="planId" value={slot.id} />
-                <Submit variant={check.level === "easy" ? "soft" : "primary"} pendingText="Starting…">
+                <Submit size="sm" variant={check.level === "easy" ? "soft" : "primary"} pendingText="Starting…">
                   <Play size={14} aria-hidden /> {check.level === "ready" || check.level === "unknown" ? "Start" : "Start as planned"}
                 </Submit>
               </form>

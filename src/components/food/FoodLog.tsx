@@ -111,11 +111,11 @@ export function FoodLog({
       </div>
 
       {/* Day summary */}
-      <section className="card p-5">
+      <section className="card-hero p-4 sm:p-5">
         <div className="flex items-center gap-4">
           <Ring value={total.kcal} max={targets.calories} size={68} stroke={8} />
           <div className="min-w-0 flex-1">
-            <div className="num text-[30px] font-semibold leading-none">
+            <div className="num text-[34px] font-semibold leading-none">
               {fmt(total.kcal)}
               <span className="ml-1.5 font-sans text-[13px] font-medium tracking-normal text-muted">of {fmt(targets.calories)} kcal</span>
             </div>
@@ -124,7 +124,7 @@ export function FoodLog({
             </div>
           </div>
         </div>
-        <div className="mt-5 grid grid-cols-3 gap-4">
+        <div className="mt-4 grid grid-cols-3 gap-4">
           {(
             [
               ["Protein", total.protein, targets.protein, "var(--color-protein)"],
@@ -147,21 +147,20 @@ export function FoodLog({
       </section>
 
       {/* Meals */}
+      <h2 className="!mt-7 text-[20px] font-bold tracking-[-0.02em]">Meals</h2>
       {MEALS.map((meal) => {
         const rows = entries.filter((e) => e.meal === meal.id);
         const t = sum(rows);
         return (
           <section key={meal.id} className="card overflow-hidden">
-            <div className="flex items-center gap-1 py-2.5 pl-5 pr-2.5">
-              <div className="min-w-0 flex-1">
-                <h2 className="text-[17px] font-semibold tracking-[-0.01em]">{meal.label}</h2>
-                {rows.length > 0 && (
-                  <p className="num mt-0.5 text-[12px] text-faint">
-                    P {fmt(t.protein)} · C {fmt(t.carbs)} · F {fmt(t.fat)}
-                  </p>
-                )}
-              </div>
-              {rows.length > 0 && <span className="num mr-1 text-[17px] font-semibold">{fmt(t.kcal)}</span>}
+            <div className="flex items-center gap-1 py-1.5 pl-4 pr-2 sm:pl-5">
+              <h2 className="min-w-0 flex-1 truncate text-[17px] font-semibold tracking-[-0.01em]">{meal.label}</h2>
+              {rows.length > 0 && (
+                <span className="num mr-1 text-[17px] font-semibold">
+                  {fmt(t.kcal)}
+                  <span className="ml-1 font-sans text-[12px] font-normal tracking-normal text-faint">kcal</span>
+                </span>
+              )}
               <button onClick={() => setMenuMeal(meal.id)} aria-label={`${meal.label} options`} className="grid h-11 w-9 place-items-center rounded-full text-faint transition hover:bg-white/8 hover:text-fg">
                 <MoreHorizontal size={20} />
               </button>
@@ -174,30 +173,33 @@ export function FoodLog({
               </button>
             </div>
             {rows.length > 0 && (
-              <ul className="border-t border-line">
-                {rows.map((e, i) => (
-                  <li key={e.id}>
-                    <button onClick={() => setEditing(e)} className="flex min-h-[52px] w-full items-center gap-3 pl-5 pr-5 text-left transition hover:bg-white/4">
-                      <span className={cx("flex min-w-0 flex-1 items-center gap-3 self-stretch py-2.5", i > 0 && "border-t border-line")}>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[15px]">{e.name}</span>
-                          <span className="num block text-[12px] text-faint">
-                            {fmt(e.grams)} g{e.eatenAt ? ` · ${e.eatenAt}` : ""}
-                            {e.source !== "manual" ? " · estimated" : ""}
-                          </span>
+              <>
+                <ul className="rows border-t border-line">
+                  {rows.map((e) => (
+                    <li key={e.id}>
+                      <button onClick={() => setEditing(e)} className="flex min-h-11 w-full items-baseline gap-2 px-4 py-2.5 text-left transition hover:bg-white/4 sm:px-5">
+                        <span className="min-w-0 truncate text-[15px]">{e.name}</span>
+                        <span className="num min-w-0 flex-1 truncate text-[12px] text-faint">
+                          {fmt(e.grams)} g{e.eatenAt ? ` · ${e.eatenAt}` : ""}
+                          {e.source !== "manual" ? " · est." : ""}
                         </span>
-                        <span className="num text-[15px] text-muted">{fmt(e.kcal)}</span>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
+                        <span className="num shrink-0 text-[15px] text-muted">{fmt(e.kcal)}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <p className="num border-t border-line px-4 py-2 text-[12px] text-faint sm:px-5">
+                  <span className="text-protein">P</span> {fmt(t.protein)} g <span className="mx-1 opacity-50">·</span> <span className="text-carbs">C</span> {fmt(t.carbs)} g{" "}
+                  <span className="mx-1 opacity-50">·</span> <span className="text-fat">F</span> {fmt(t.fat)} g
+                </p>
+              </>
             )}
           </section>
         );
       })}
 
       {/* Weight + copy day */}
+      <h2 className="!mt-7 text-[20px] font-bold tracking-[-0.02em]">Also today</h2>
       <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
         <WeightInput key={`${date}-${weight}`} date={date} weight={weight} />
         <Button
@@ -208,7 +210,7 @@ export function FoodLog({
               say(n ? `Copied ${n} items from the day before` : "Nothing was logged the day before");
             })
           }
-          className="!h-[60px] !rounded-[22px] border border-line !bg-surface hover:!bg-raised"
+          className="!h-[60px] !justify-start !rounded-[22px] border border-line !bg-surface !px-4 hover:!bg-raised sm:!px-5"
         >
           <Copy size={16} aria-hidden /> Copy the day before
         </Button>
@@ -271,7 +273,7 @@ export function WeightInput({ date, weight, bare }: { date: string; weight: numb
         e.preventDefault();
         save();
       }}
-      className={cx("flex items-center gap-2.5", !bare && "card py-2.5 pl-5 pr-2.5")}
+      className={cx("flex items-center gap-2.5", !bare && "card py-2.5 pl-4 pr-2.5 sm:pl-5")}
     >
       <label htmlFor={`weight-${date}`} className="min-w-0 flex-1 truncate text-[15px] font-medium">
         Morning weight
