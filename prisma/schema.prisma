@@ -1,4 +1,4 @@
-// Single-user fitness app. All "date" fields are Australia/Sydney calendar
+// Single-user fitness app. All "date" fields are local (Australia/Brisbane) calendar
 // days stored as "YYYY-MM-DD" strings, which keeps day maths timezone-proof.
 
 generator client {
@@ -86,7 +86,7 @@ model FoodLogEntry {
   carbs     Float
   fat       Float
   source    String   @default("manual") // manual | photo | text
-  eatenAt   String? // "HH:MM" Sydney time, set automatically for photo/text logs
+  eatenAt   String? // "HH:MM" local time, set automatically for photo/text logs
   createdAt DateTime @default(now())
   food      Food?    @relation(fields: [foodId], references: [id], onDelete: SetNull)
 

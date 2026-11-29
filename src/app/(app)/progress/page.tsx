@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Camera, ChevronDown, Flame, Plus, Ruler, Scale, Trash2 } from "lucide-react";
 import { BarChart, LineChart } from "@/components/charts";
 import { Submit } from "@/components/client";
+import { ActivityInsights } from "@/components/progress/ActivityInsights";
 import { PhotoUpload } from "@/components/progress/PhotoUpload";
 import { RecoveryInsights } from "@/components/progress/RecoveryInsights";
 import { TrainingInsights } from "@/components/progress/TrainingInsights";
@@ -15,8 +16,8 @@ import { deleteMeasurement, deletePhoto, saveMeasurements } from "./actions";
 
 export const metadata = { title: "Progress" };
 
-const TABS = ["weight", "nutrition", "training", "recovery", "body"] as const;
-const LABELS: Record<string, string> = { weight: "Weight", nutrition: "Nutrition", training: "Training", recovery: "Recovery", body: "Body" };
+const TABS = ["weight", "nutrition", "training", "activity", "recovery", "body"] as const;
+const LABELS: Record<string, string> = { weight: "Weight", nutrition: "Nutrition", training: "Training", activity: "Activity", recovery: "Recovery", body: "Body" };
 const RANGES: Record<string, number> = { "30": 30, "90": 90, "365": 365 };
 // Design-system data colours only, in a fixed order.
 const COLORS = ["#64d2ff", "#ff9f0a", "#30d158", "#bf5af2", "#7d7aff", "#ff6482", "#ffb340", "rgb(235 235 245 / 0.6)"];
@@ -70,6 +71,7 @@ export default async function ProgressPage({ searchParams }: { searchParams: Pro
       {tab === "weight" && <WeightTab range={sp.range} />}
       {tab === "nutrition" && <NutritionTab />}
       {tab === "training" && <TrainingInsights />}
+      {tab === "activity" && <ActivityInsights />}
       {tab === "recovery" && <RecoveryInsights />}
       {tab === "body" && <BodyTab all={sp.photos === "all"} />}
     </>
@@ -102,7 +104,7 @@ async function WeightTab({ range }: { range?: string }) {
       <section className="card-hero p-4 sm:p-5" style={{ "--tint": "100 210 255" } as React.CSSProperties}>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className={label} style={{ color: BODY }}>
-            <Scale size={15} aria-hidden /> Trend weight
+            <Scale size={15} aria-hidden /> {s.hasWeighIns ? "Trend weight" : "Starting weight"}
           </h2>
           <nav className="inline-flex gap-0.5 rounded-full bg-black/25 p-1" aria-label="Range">
             {[
@@ -156,7 +158,9 @@ async function WeightTab({ range }: { range?: string }) {
             />
           )}
         </Responsive>
-        <p className="mt-2 text-[12px] leading-snug text-faint">The trend smooths out day-to-day water weight.</p>
+        <p className="mt-2 text-[12px] leading-snug text-faint">
+          {s.hasWeighIns ? "The trend smooths out day-to-day water weight." : "This is the weight from your settings, not a reading. Log a weigh-in to start the trend."}
+        </p>
       </section>
 
       <SectionTitle action={<span className="num text-[13px] text-faint">{s.weights.length} total</span>}>Weigh-ins</SectionTitle>

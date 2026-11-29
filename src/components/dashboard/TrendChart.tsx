@@ -47,7 +47,7 @@ export function TrendChart({ points, height = 170, goalKg }: { points: TrendPoin
   const goalLine = goalKg != null && kgs.length > 0 && goalKg >= lo - reach && goalKg <= hi + reach ? goalKg : null;
 
   if (withTrend.length < 2) {
-    return <div className="grid place-items-center rounded-2xl bg-white/3 text-[13px] text-faint" style={{ height }}>No data yet. Log a couple of weigh-ins.</div>;
+    return <div className="mt-2 grid h-[76px] place-items-center rounded-2xl bg-white/4 px-4 text-center text-[13px] text-muted">No data yet. The trend draws after two weigh-ins.</div>;
   }
 
   return (

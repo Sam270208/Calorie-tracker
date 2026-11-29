@@ -25,4 +25,4 @@ Set `ANTHROPIC_API_KEY` to turn on photo food logging, the coach and "start from
 
 Devices → "Automatic sync from Apple Health" creates a token and shows the steps. The Shortcut posts JSON to `/api/ingest/health` with `Authorization: Bearer <token>`.
 
-All dates are Australia/Sydney calendar days.
+All dates are Australia/Brisbane calendar days. Set `NEXT_PUBLIC_EMBER_TZ` (for example `Australia/Melbourne`) to change that.

@@ -47,7 +47,10 @@ export async function saveProfile(fd: FormData) {
   if (!hasTarget || goalChanged || fd.get("recalculate") === "on") {
     const state = await getNutritionState();
     const t = macroTargets(initialCalories(state.tdee, data), state.currentWeight, data.proteinPerKg);
-    await db.weeklyTarget.create({
+    // Saving again without anything that moves the numbers must not add a second identical row.
+    const latest = await db.weeklyTarget.findFirst({ where: { status: "accepted" }, orderBy: { id: "desc" } });
+    const same = latest && latest.calories === t.calories && latest.protein === t.protein && latest.carbs === t.carbs && latest.fat === t.fat;
+    if (!same) await db.weeklyTarget.create({
       data: { weekStart: today(), ...t, tdee: state.estimate.status === "live" ? state.tdee : null, note: hasTarget ? "Goal updated in settings" : "Starting targets", status: "accepted" },
     });
   }

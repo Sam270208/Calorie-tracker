@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
-import { Flame, Plus } from "lucide-react";
+import { useState, useSyncExternalStore, useTransition } from "react";
+import { Check, Flame, Plus } from "lucide-react";
+import { logItems } from "@/app/(app)/food/actions";
+import { nowTime } from "@/lib/dates";
 import { Segmented } from "@/components/client";
 import { Bar, Ring, btn, fmt } from "@/components/ui";
 import { SnapMeal } from "@/components/food/SnapMeal";
@@ -18,7 +20,23 @@ const subscribe = (cb: () => void) => {
 const read = (): Mode => (typeof localStorage !== "undefined" && localStorage.getItem(KEY) === "remaining" ? "remaining" : "eaten");
 
 /** Today's calories and macros, switchable between "eaten so far" and "remaining". */
-export function TodayCard({ eaten, targets, date, aiEnabled }: { eaten: { kcal: number; protein: number; carbs: number; fat: number }; targets: Targets; date: string; aiEnabled: boolean }) {
+export type QuickFood = { foodId: number; name: string; grams: number; kcal: number };
+
+/** Which meal a tap belongs to, by the clock. */
+const mealNow = () => {
+  const h = Number(nowTime().slice(0, 2));
+  return h < 11 ? "breakfast" : h < 15 ? "lunch" : h < 21 ? "dinner" : "snacks";
+};
+
+export function TodayCard({ eaten, targets, date, aiEnabled, quick = [] }: { eaten: { kcal: number; protein: number; carbs: number; fat: number }; targets: Targets; date: string; aiEnabled: boolean; quick?: QuickFood[] }) {
+  const [adding, startAdd] = useTransition();
+  const [added, setAdded] = useState<number | null>(null);
+  const add = (f: QuickFood) =>
+    startAdd(async () => {
+      await logItems(date, mealNow(), [{ foodId: f.foodId, grams: f.grams }]);
+      setAdded(f.foodId);
+      setTimeout(() => setAdded(null), 1600);
+    });
   const mode = useSyncExternalStore(subscribe, read, () => "eaten" as Mode);
   const setMode = (m: Mode) => {
     localStorage.setItem(KEY, m);
@@ -96,6 +114,25 @@ export function TodayCard({ eaten, targets, date, aiEnabled }: { eaten: { kcal: 
           })}
         </div>
       </div>
+
+      {quick.length > 0 && (
+        // Tap to log a recent food again, at the amount used last time.
+        <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden" aria-label="Quick add">
+          {quick.map((f) => (
+            <button
+              key={f.foodId}
+              type="button"
+              disabled={adding}
+              onClick={() => add(f)}
+              className="flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-white/8 pl-2.5 pr-3.5 text-[13px] font-medium transition-[background-color,transform] duration-150 ease-out hover:bg-white/12 active:scale-[0.97] disabled:opacity-60"
+            >
+              <span className={added === f.foodId ? "text-carbs" : "text-accent-soft"}>{added === f.foodId ? <Check size={15} strokeWidth={3} aria-hidden /> : <Plus size={15} strokeWidth={2.6} aria-hidden />}</span>
+              {f.name}
+              <span className="num text-faint">{fmt(f.kcal)}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="mt-5 flex gap-2.5">
         <Link href="/food" className={btn({ variant: "primary", size: "lg" }, "flex-1")}>
