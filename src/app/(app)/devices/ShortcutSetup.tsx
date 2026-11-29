@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Check, Copy, ExternalLink, Smartphone } from "lucide-react";
+import { Check, Copy, Download, ExternalLink, Smartphone } from "lucide-react";
 import { Badge, Button } from "@/components/ui";
 import { createIngestToken, revokeIngestToken } from "./actions";
 
@@ -83,18 +83,55 @@ export function ShortcutSetup({ connected, lastSync }: { connected: boolean; las
 
       {token && (
         <div className="mt-4 space-y-3 rounded-2xl bg-accent/10 p-4">
-          <p className="text-[14px] font-medium text-accent-soft">Your token is ready. It is shown only once.</p>
-          <a href={appLink(url, token)} className="flex h-11 items-center justify-center gap-2 rounded-full bg-accent px-5 text-[15px] font-semibold text-[#1c1100]">
-            Set it up in Health Auto Export <ExternalLink size={15} aria-hidden />
-          </a>
-          <p className="text-[13px] text-muted">Building a Shortcut instead? Copy these two.</p>
-          <CopyRow label="Token" value={token} />
-          <CopyRow label="URL" value={url} />
+          <p className="text-[14px] font-medium text-accent-soft">Your sync link is ready. It is shown only once, so copy it now.</p>
+          <CopyRow label="1. Copy your sync link" value={`${url}?token=${token}`} />
+          <div>
+            <div className="mb-1 text-[12px] font-medium text-faint">2. Add the Shortcut and paste the link when it asks</div>
+            <a href="/sync-to-ember.shortcut" className="flex h-11 items-center justify-center gap-2 rounded-full bg-accent px-5 text-[15px] font-semibold text-[#1c1100]">
+              <Download size={16} aria-hidden /> Add the Shortcut
+            </a>
+          </div>
+          <details>
+            <summary className="flex min-h-9 cursor-pointer list-none items-center text-[13px] text-muted">Using the paid app or building your own instead?</summary>
+            <div className="mt-2 space-y-3">
+              <a href={appLink(url, token)} className="flex h-10 items-center justify-center gap-2 rounded-full bg-white/8 px-5 text-[14px] font-medium hover:bg-white/12">
+                Set it up in Health Auto Export <ExternalLink size={14} aria-hidden />
+              </a>
+              <CopyRow label="Token" value={token} />
+              <CopyRow label="URL" value={url} />
+            </div>
+          </details>
         </div>
       )}
 
       <details className="mt-4 border-t border-line pt-3" open>
-        <summary className="flex min-h-11 cursor-pointer list-none items-center text-[15px] font-medium">Easiest: the Health Auto Export app (about 2 minutes)</summary>
+        <summary className="flex min-h-11 cursor-pointer list-none items-center text-[15px] font-medium">Free: the ready-made Shortcut (about 2 minutes)</summary>
+        <ol className="mt-2 list-decimal space-y-2.5 pl-5 text-[14px] leading-relaxed text-muted">
+          <li>
+            On your iPhone, tap <b className="text-fg">{connected ? "Create a new token" : "Create my token"}</b> above, then <b className="text-fg">Copy</b> next to your sync link.
+          </li>
+          <li>
+            Tap <b className="text-fg">Add the Shortcut</b>. Open the download, tap <b className="text-fg">Add Shortcut</b>, and paste the link when it asks.
+          </li>
+          <li>
+            In the Shortcuts app, tap <b className="text-fg">Sync to Ember</b> once. Allow it to read Health and to connect. A notification tells you what was saved.
+          </li>
+          <li>
+            To make it daily: Shortcuts, <b className="text-fg">Automation</b> tab, <b className="text-fg">+</b>, <b className="text-fg">Time of Day</b>, pick a time after you wake up,
+            choose <b className="text-fg">Run Immediately</b>, and select “Sync to Ember”.
+          </li>
+        </ol>
+        <p className="mt-3 text-[13px] text-faint">
+          It sends steps, sleep, active energy, resting heart rate, weight, HRV and blood oxygen. If it stops with an error about a health type, use the{" "}
+          <a href="/sync-to-ember-basic.shortcut" className="text-accent-soft underline-offset-2 hover:underline">
+            basic version
+          </a>{" "}
+          (steps, sleep and active energy only) and tell Claude which type it named.
+        </p>
+      </details>
+
+      <details className="mt-1 border-t border-line pt-3">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center text-[15px] font-medium">Paid: the Health Auto Export app</summary>
         <ol className="mt-2 list-decimal space-y-2.5 pl-5 text-[14px] leading-relaxed text-muted">
           <li>
             Install{" "}
@@ -113,12 +150,12 @@ export function ShortcutSetup({ connected, lastSync }: { connected: boolean; las
         </ol>
         <p className="mt-3 text-[13px] text-faint">
           Sending data automatically is part of that app&apos;s paid Premium tier, after a free trial. It is a separate app from a different developer, so check its price in the
-          App Store first. The Shortcut below is free.
+          App Store first.
         </p>
       </details>
 
       <details className="mt-1 border-t border-line pt-3">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center text-[15px] font-medium">Free: build a Shortcut yourself (about 10 minutes, once)</summary>
+        <summary className="flex min-h-11 cursor-pointer list-none items-center text-[15px] font-medium">Build a Shortcut yourself (about 10 minutes, once)</summary>
         <ol className="mt-2 list-decimal space-y-2.5 pl-5 text-[14px] leading-relaxed text-muted">
           <li>
             Open the <b className="text-fg">Shortcuts</b> app, tap <b className="text-fg">+</b>, and name it “Sync to Ember”.
