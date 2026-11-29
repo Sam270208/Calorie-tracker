@@ -266,7 +266,7 @@ export default async function Dashboard() {
         </div>
         {show("readiness") && (
           <div className="lg:col-span-5">
-            <MorningCheck check={check} plan={plan} />
+            <MorningCheck check={check} plan={plan} canSync={Boolean(settings.ingestTokenHash)} />
           </div>
         )}
       </div>

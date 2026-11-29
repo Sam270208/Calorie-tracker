@@ -53,7 +53,7 @@ async function sidebarData(): Promise<SidebarData> {
 
   const goal =
     settings.goal === "maintain" ? "Maintaining weight" : `${GOAL_LABEL[settings.goal]} ${settings.targetRateKg} kg / week`;
-  return { name: settings.name, goal, week, recovery };
+  return { name: settings.name, goal, week, recovery, healthSync: Boolean(settings.ingestTokenHash) };
 }
 
 function SetupScreen({ message }: { message: string }) {

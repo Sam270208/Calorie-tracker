@@ -5,6 +5,7 @@ import { LinkButton, Ring, cx } from "@/components/ui";
 import { addDays } from "@/lib/dates";
 import type { PlanState } from "@/lib/planner-data";
 import type { MorningCheck as Check } from "@/lib/readiness-check";
+import { HealthSyncButton } from "@/components/wearables/HealthSyncButton";
 import { FeelButtons } from "./FeelButtons";
 
 const TONE: Record<Check["level"], { from: string; to: string; text: string }> = {
@@ -18,7 +19,7 @@ const TONE: Record<Check["level"], { from: string; to: string; text: string }> =
  * The morning readiness check: how recovered I look today, why, and what to do
  * about today's session. Colours are calm on purpose: a low day is advice, not an alarm.
  */
-export function MorningCheck({ check, plan }: { check: Check; plan: PlanState }) {
+export function MorningCheck({ check, plan, canSync = false }: { check: Check; plan: PlanState; /** The Apple Health Shortcut is set up. */ canSync?: boolean }) {
   const tone = TONE[check.level];
   const slot = plan.items.find((i) => i.date === plan.day && i.status === "planned");
   const doneToday = plan.items.find((i) => i.date === plan.day && i.status === "done");
@@ -41,6 +42,7 @@ export function MorningCheck({ check, plan }: { check: Check; plan: PlanState })
         <div className="min-w-0 flex-1">
           <p className={cx("text-[17px] font-bold leading-tight tracking-[-0.01em]", check.level !== "unknown" && tone.text)}>{check.headline}</p>
           <p className="mt-0.5 text-[13px] leading-snug text-muted">{check.advice}</p>
+          {canSync && check.level === "unknown" && <HealthSyncButton size="sm" quietElsewhere className="mt-2.5" />}
         </div>
       </div>
 

@@ -10,6 +10,7 @@ import { Logo } from "./Logo";
 import { NAV } from "./nav";
 import { Sheet } from "./client";
 import { WeightInput } from "./food/WeightInput";
+import { useHealthSync } from "./wearables/HealthSyncButton";
 import { cx } from "./ui";
 import { today } from "@/lib/dates";
 
@@ -18,11 +19,13 @@ export type SidebarData = {
   goal: string;
   week: { key: string; label: string; sub: string; href: string; done: boolean }[];
   recovery: { sleep: string | null; hrv: string | null; when: string } | null;
+  /** The Apple Health Shortcut is set up, so it can be run from here. */
+  healthSync: boolean;
 };
 
 // The sidebar details arrive after the first paint, so the navigation never waits for them.
 type SidebarPromise = Promise<SidebarData | null>;
-const EMPTY: SidebarData = { name: "", goal: "", week: [], recovery: null };
+const EMPTY: SidebarData = { name: "", goal: "", week: [], recovery: null, healthSync: false };
 
 const isActive = (pathname: string, href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href + "/"));
 
@@ -275,6 +278,34 @@ function Profile({ data: promise, expanded, onNavigate }: { data: SidebarPromise
   );
 }
 
+/** "Sync from Health" in the + menu: only on an iPhone, and only once the Shortcut is set up. */
+function HealthQuickAction({ data: promise, reduce, onRun }: { data: SidebarPromise; reduce: boolean; onRun: () => void }) {
+  const data = use(promise) ?? EMPTY;
+  const { available, run } = useHealthSync();
+  if (!data.healthSync || !available) return null;
+  return (
+    <motion.li
+      variants={reduce ? { open: { opacity: 1 }, closed: { opacity: 0 } } : { open: { opacity: 1, y: 0, scale: 1 }, closed: { opacity: 0, y: 28, scale: 0.9 } }}
+      transition={{ type: "spring", stiffness: 520, damping: 34 }}
+      style={{ transformOrigin: "50% 100%" }}
+    >
+      <button
+        type="button"
+        className="glass flex h-14 w-full items-center gap-3 rounded-full pl-2.5 pr-5 text-left active:scale-[0.98]"
+        onClick={() => {
+          onRun();
+          run();
+        }}
+      >
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full" style={{ background: "rgb(255 100 130 / 0.2)", color: "rgb(255 100 130)" }}>
+          <HeartPulse size={18} aria-hidden />
+        </span>
+        <span className="text-[16px] font-semibold">Sync from Health</span>
+      </button>
+    </motion.li>
+  );
+}
+
 function TabLink({ tab, active, onClick }: { tab: (typeof TABS)[number]; active: boolean; onClick: () => void }) {
   const Icon = tab.icon;
   return (
@@ -417,6 +448,9 @@ export function AppShell({ data, initialCollapsed, children }: { data: SidebarPr
                 exit="closed"
                 variants={{ open: { transition: { staggerChildren: 0.045, staggerDirection: -1 } }, closed: { transition: { staggerChildren: 0.025 } } }}
               >
+                <Suspense fallback={null}>
+                  <HealthQuickAction data={data} reduce={Boolean(reduce)} onRun={() => setQuick(false)} />
+                </Suspense>
                 {QUICK.map((q) => {
                   const Icon = q.icon;
                   const inner = (

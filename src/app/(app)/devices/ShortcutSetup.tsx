@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { Check, ChevronDown, Copy, Download, ExternalLink, Smartphone } from "lucide-react";
 import { Badge, Button } from "@/components/ui";
+import { HealthSyncButton } from "@/components/wearables/HealthSyncButton";
 import { createIngestToken, revokeIngestToken } from "./actions";
 
 function CopyRow({ label, value }: { label: string; value: string }) {
@@ -62,7 +63,8 @@ export function ShortcutSetup({ connected, lastSync }: { connected: boolean; las
       </p>
       {lastSync && <p className="mt-2 text-[13px] text-faint">Last received: {lastSync}</p>}
 
-      <div className="mt-4 flex flex-wrap gap-2">
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        {connected && <HealthSyncButton />}
         <Button variant={connected ? "soft" : "primary"} disabled={pending} onClick={() => start(async () => setToken(await createIngestToken()))}>
           {pending ? "Working…" : connected ? "Create a new token" : "Create my token"}
         </Button>
