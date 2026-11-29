@@ -168,7 +168,7 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
         <SectionTitle>Get data in</SectionTitle>
         <ShortcutSetup
           connected={Boolean(shortcut?.ingestTokenHash)}
-          lastSync={lastShortcut ? new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Sydney", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(lastShortcut.createdAt) : null}
+          lastSync={lastShortcut ? new Intl.DateTimeFormat("en-AU", { timeZone: TZ, weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(lastShortcut.createdAt) : null}
         />
 
         {/* Import */}

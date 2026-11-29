@@ -67,7 +67,7 @@ export async function importWorkoutHistory(sessions: ImportSession[]): Promise<H
       result.already++;
       continue;
     }
-    const startedAt = new Date(`${s.date}T01:00:00Z`); // around midday in Sydney
+    const startedAt = new Date(`${s.date}T01:00:00Z`); // around midday local time
     const minutes = s.durationMin != null && s.durationMin > 0 && s.durationMin < 600 ? Math.round(s.durationMin) : null;
     await db.workoutSession.create({
       data: {

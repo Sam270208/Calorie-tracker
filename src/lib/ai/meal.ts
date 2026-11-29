@@ -50,7 +50,7 @@ export async function estimateMeal(input: { image?: ImageInput; note?: string })
   });
 }
 
-/** Which meal a clock time belongs to (Sydney local time, "HH:MM"). */
+/** Which meal a clock time belongs to (local time, "HH:MM"). */
 export function mealForTime(hhmm: string): "breakfast" | "lunch" | "dinner" | "snacks" {
   const [h, m] = hhmm.split(":").map(Number);
   const t = h * 60 + m;

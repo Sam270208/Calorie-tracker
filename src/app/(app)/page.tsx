@@ -2,7 +2,9 @@ import Link from "next/link";
 import { Activity, ChevronRight, Flame, HeartPulse, Moon, Scale, Sparkles, Target } from "lucide-react";
 import { ActivityCard } from "@/components/dashboard/ActivityRings";
 import { Customise } from "@/components/dashboard/Customise";
+import { HabitTracker, type Habit } from "@/components/dashboard/HabitTracker";
 import { HeartChart } from "@/components/dashboard/HeartChart";
+import { MetricCarousel, type Metric } from "@/components/dashboard/MetricCarousel";
 import { MorningCheck } from "@/components/dashboard/MorningCheck";
 import { SleepCard } from "@/components/dashboard/SleepCard";
 import { StatCard } from "@/components/dashboard/StatCard";
@@ -47,20 +49,24 @@ export default async function Dashboard() {
   const day = today();
   const monday = weekStart(day);
   // Everything is asked for at once, so the page costs one database round trip, not six.
-  const [s, plan, check, report, metrics, sessions] = await Promise.all([
+  const [s, plan, check, report, metrics, sessions, trained, recentFood] = await Promise.all([
     getNutritionState(day),
     syncPlan(day),
     getMorningCheck(day),
     db.coachReport.findFirst({ where: { status: { not: "dismissed" } }, orderBy: { id: "desc" }, select: { headline: true, status: true } }),
     getDailyMetrics(addDays(day, -30), day),
     db.workoutSession.findMany({ orderBy: [{ date: "desc" }, { id: "desc" }], take: 10 }),
+    db.workoutSession.findMany({ where: { date: { gte: addDays(day, -29) }, finishedAt: { not: null } }, select: { date: true } }),
+    db.foodLogEntry.findMany({ where: { foodId: { not: null } }, orderBy: { id: "desc" }, take: 60, select: { foodId: true, name: true, grams: true, kcal: true } }),
   ]);
+  // Quick add: the four foods logged most recently, each at the amount used last time.
+  const quickFoods = recentFood.filter((r, i, all) => all.findIndex((x) => x.foodId === r.foodId) === i).slice(0, 4).map((r) => ({ foodId: r.foodId as number, name: r.name, grams: r.grams, kcal: r.kcal }));
   const { settings } = s;
   const program = plan.program;
   const hidden = new Set(Array.isArray(settings.dashboardCards) ? (settings.dashboardCards as string[]) : []);
   const show = (id: string) => !hidden.has(id);
 
-  // Greeting follows the Sydney clock, like every date in the app.
+  // Greeting follows my local clock, like every date in the app.
   const hour = Number(nowTime().slice(0, 2));
   const partOfDay = hour < 5 ? "evening" : hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening";
   const firstName = settings.name.trim().split(/\s+/)[0];
@@ -73,6 +79,9 @@ export default async function Dashboard() {
   const activeDay = metrics.get(day)?.activeKcal != null ? day : metrics.get(yesterday)?.activeKcal != null ? yesterday : null;
   const activeHistory = [...metrics].filter(([d, m]) => d !== activeDay && m.activeKcal != null).map(([, m]) => m.activeKcal);
   const activeUsual = activeHistory.length >= 3 ? activeHistory.reduce((a, b) => a + b, 0) / activeHistory.length : null;
+  // Until there is a week of steps for a proper baseline, a full ring is my average over the other days so far.
+  const otherSteps = steps.filter((x) => x.date !== stepsDay && x.value > 0).map((x) => x.value);
+  const stepsSoFar = otherSteps.length ? Math.round(otherSteps.reduce((a, b) => a + b, 0) / otherSteps.length) : null;
 
   // Energy balance over the last 7 complete, fully logged days.
   const last7 = rangeDays(addDays(day, -7), addDays(day, -1))
@@ -118,6 +127,45 @@ export default async function Dashboard() {
   const planned = plan.items.filter((i) => i.status !== "skipped");
   const plannedDone = planned.filter((i) => i.status === "done").length;
   const live = s.estimate.status === "live";
+
+  // Habit tracker: a month of ticks per habit, straight from what was logged.
+  const trainedOn = new Set(trained.map((x) => x.date));
+  const habitDays = (has: (d: string) => boolean) => month.map(has);
+  const streakOf = (days: boolean[]) => {
+    // Today still being open does not break a streak: count back from yesterday then.
+    let i = days.length - 1;
+    if (!days[i]) i--;
+    let n = 0;
+    while (i >= 0 && days[i]) {
+      n++;
+      i--;
+    }
+    return n;
+  };
+  const habit = (id: Habit["id"], label: string, tint: string, href: string, cta: string, has: (d: string) => boolean): Habit => {
+    const days = habitDays(has);
+    return { id, label, tint, href, cta, days, streak: streakOf(days) };
+  };
+  const trainedThisWeek = week.filter((d) => trainedOn.has(d)).length;
+  const habits: Habit[] = [
+    habit("weigh", "Weigh in", "100 210 255", show("weight") ? "#weigh-in" : "/progress", "Weigh in", (d) => weighIn.has(d)),
+    habit("food", "Log food", "255 159 10", "/food", "Log food", (d) => (s.intake.get(d) ?? 0) > 0),
+    { ...habit("train", "Train", "48 209 88", "/workouts", "Start", (d) => trainedOn.has(d)), note: `${trainedThisWeek} ${trainedThisWeek === 1 ? "session" : "sessions"} this week` },
+    habit("sleep", "Sleep logged", "125 122 255", "/devices?log=sleep#by-hand", "Log sleep", (d) => metrics.get(d)?.sleepMinutes != null),
+  ];
+
+  // Carousel cards (phone): the same readings as the cards below, each with its last 30 days.
+  const lastOf = (k: string) => [...month].reverse().map((d) => metrics.get(d)?.[k]).find((v) => v != null) ?? null;
+  const seriesOf = (k: string) => month.map((d) => metrics.get(d)?.[k] ?? null);
+  const daysOf = (k: string) => seriesOf(k).filter((v) => v != null).length;
+  const span = (k: string) => (daysOf(k) === 0 ? "No data yet" : `${daysOf(k)} ${daysOf(k) === 1 ? "day" : "days"} of readings`);
+  const [cHrv, cRhr, cSleep, cSteps] = [lastOf("hrv"), lastOf("restingHr"), lastOf("sleepMinutes"), lastOf("steps")];
+  const carousel: Metric[] = [
+    { id: "hrv", label: "HRV", value: cHrv != null ? String(Math.round(cHrv)) : "–", unit: cHrv != null ? "ms" : undefined, tint: "255 100 130", series: seriesOf("hrv"), caption: span("hrv"), href: "/progress?tab=recovery" },
+    { id: "rhr", label: "Resting HR", value: cRhr != null ? String(Math.round(cRhr)) : "–", unit: cRhr != null ? "bpm" : undefined, tint: "255 100 130", series: seriesOf("restingHr"), caption: span("restingHr"), href: "/progress?tab=recovery", bpm: cRhr },
+    { id: "sleep", label: "Sleep", value: cSleep != null ? fmtSleep(cSleep) : "–", tint: "125 122 255", series: seriesOf("sleepMinutes"), caption: span("sleepMinutes"), href: "/progress?tab=recovery" },
+    { id: "steps", label: "Steps", value: cSteps != null ? fmt(cSteps) : "–", tint: "255 159 10", series: seriesOf("steps"), caption: span("steps"), href: "/progress?tab=activity" },
+  ];
 
   // Goal rings: the week's targets, each from numbers the app already has.
   const onPace = s.rate != null && (s.goalRate === 0 ? Math.abs(s.rate) < 0.1 : Math.sign(s.rate) === Math.sign(s.goalRate));
@@ -187,7 +235,7 @@ export default async function Dashboard() {
         {show("weight") && (
           <StatCard
             index={2}
-            label="Trend weight"
+            label={s.hasWeighIns ? "Trend weight" : "Starting weight"}
             icon={<Scale size={14} aria-hidden />}
             color={BODY}
             value={s.currentWeight.toFixed(1)}
@@ -214,7 +262,7 @@ export default async function Dashboard() {
       {/* Today: calories and macros, then readiness and what to do about it. */}
       <div className="mt-3 grid grid-cols-1 gap-3 sm:mt-4 sm:gap-4 lg:grid-cols-12">
         <div className={show("readiness") ? "lg:col-span-7" : "lg:col-span-12"}>
-          <TodayCard eaten={s.todayTotals} targets={s.targets} date={day} aiEnabled={hasAI()} />
+          <TodayCard eaten={s.todayTotals} targets={s.targets} date={day} aiEnabled={hasAI()} quick={quickFoods} />
         </div>
         {show("readiness") && (
           <div className="lg:col-span-5">
@@ -262,7 +310,7 @@ export default async function Dashboard() {
                 <Target size={14} aria-hidden /> Set a goal weight <ChevronRight size={14} aria-hidden />
               </Link>
             )}
-            <div className="mt-3 border-t border-line pt-3">
+            <div id="weigh-in" className="mt-3 scroll-mt-6 border-t border-line pt-3">
               <WeightInput key={`${day}-${todayWeight}`} date={day} weight={todayWeight} bare />
             </div>
           </section>
@@ -302,7 +350,8 @@ export default async function Dashboard() {
             <ActivityCard
               steps={stepsDay ? metrics.get(stepsDay)!.steps : null}
               stepsLabel={stepsDay === day ? "Today" : "Yesterday"}
-              usual={activity?.baselineAvg ?? null}
+              usual={activity?.baselineAvg ?? stepsSoFar}
+              usualLabel={activity ? "your usual" : `your average so far, ${otherSteps.length} ${otherSteps.length === 1 ? "day" : "days"}`}
               recentAvg={activity?.recentAvg ?? null}
               kcal={activity?.kcal ?? null}
               activeKcal={activeDay ? metrics.get(activeDay)!.activeKcal : null}
@@ -310,13 +359,14 @@ export default async function Dashboard() {
             />
           </div>
         )}
+        {/* Phone: the readings as a row to swipe. Wider screens get the full heart chart instead. */}
+        {show("recovery") && <MetricCarousel metrics={carousel} className="lg:hidden" />}
         {show("recovery") && (
-          <section className={`card p-4 sm:p-5 ${show("expenditure") ? "lg:col-span-7" : "lg:col-span-12"}`}>
+          <section className={`card hidden p-4 sm:p-5 lg:block ${show("expenditure") ? "lg:col-span-7" : "lg:col-span-12"}`}>
             <div className="mb-2.5 flex items-center justify-between gap-2">
               <h3 className="flex items-center gap-1.5 text-[13px] font-semibold text-heart">
                 <HeartPulse size={15} aria-hidden /> Heart
               </h3>
-              <span className="text-[12px] text-faint">Last 30 days</span>
             </div>
             <HeartChart points={heart} />
           </section>
@@ -330,8 +380,10 @@ export default async function Dashboard() {
 
       {thisWeek && <SectionTitle>This week</SectionTitle>}
       <div className="space-y-3 sm:space-y-4">
+        {show("habits") && <HabitTracker habits={habits} letters={month.map((d) => fmtDay(d, { weekday: "narrow" }))} weekFrom={month.indexOf(monday)} />}
         {goals.length > 0 && <GoalRings goals={goals} />}
-        {show("habits") && <WeekBars days={weekDays} weights={weekWeights} kcals={weekKcals} target={s.targets.calories} />}
+        {/* The bar tiles only earn their space once there is something this week to draw. */}
+        {show("habits") && weighedCount + loggedCount > 0 && <WeekBars days={weekDays} weights={weekWeights} kcals={weekKcals} target={s.targets.calories} />}
         <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-12">
           {show("training") && (
             <div className={show("coach") ? "lg:col-span-7" : "lg:col-span-12"}>

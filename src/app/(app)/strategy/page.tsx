@@ -9,10 +9,16 @@ export const metadata = { title: "Strategy" };
 const fmtRate = (r: number) => `${r > 0 ? "+" : r < 0 ? "−" : ""}${Math.abs(r).toFixed(2)}`;
 
 export default async function StrategyPage() {
-  const [s, history] = await Promise.all([
+  const [s, rows] = await Promise.all([
     getNutritionState(),
-    db.weeklyTarget.findMany({ where: { status: "accepted" }, orderBy: { id: "desc" }, take: 8 }),
+    db.weeklyTarget.findMany({ where: { status: "accepted" }, orderBy: { id: "desc" }, take: 40 }),
   ]);
+  // A check-in that keeps the same numbers, or saving settings twice, writes the
+  // same target again. History shows each change once: the first time it was set.
+  const history = rows.filter((h, i) => {
+    const older = rows[i + 1];
+    return !older || older.calories !== h.calories || older.protein !== h.protein || older.carbs !== h.carbs || older.fat !== h.fat;
+  }).slice(0, 8);
   const days = diffDays(s.day, s.checkInDate);
   const { settings, targets, estimate } = s;
   const live = estimate.status === "live";
@@ -66,6 +72,7 @@ export default async function StrategyPage() {
                 <span className="ml-0.5 font-sans text-[13px] font-medium tracking-normal text-muted">g</span>
               </div>
               <Bar value={kcal} max={targets.calories} color={color} />
+              <div className="num mt-1.5 text-[12px] text-muted">{Math.round((kcal / targets.calories) * 100)}% of calories</div>
             </div>
           ))}
         </div>
@@ -83,7 +90,7 @@ export default async function StrategyPage() {
         >
           <Figure value={goalFigure} unit={settings.goal === "maintain" ? undefined : "kg / wk"} />
         </Tile>
-        <Tile label="Trend weight" icon={<Scale size={15} aria-hidden />} color="var(--color-protein)" href="/progress" sub={s.hasWeighIns ? "From your weigh-ins" : "From settings"}>
+        <Tile label={s.hasWeighIns ? "Trend weight" : "Start weight"} icon={<Scale size={15} aria-hidden />} color="var(--color-protein)" href="/progress" sub={s.hasWeighIns ? "From your weigh-ins" : "From settings"}>
           <Figure value={s.currentWeight.toFixed(1)} unit="kg" />
         </Tile>
         <Tile

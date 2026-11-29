@@ -40,3 +40,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Agent skills installed with `npx skills` (third-party files, about 43 MB).
+# skills-lock.json records which ones and at which commit.
+.agents/
+.claude/skills/

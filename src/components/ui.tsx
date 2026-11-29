@@ -246,7 +246,7 @@ export function Bar({ value, max, color = "var(--color-accent)", className }: { 
   const pct = max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0;
   return (
     <div className={cx("h-1.5 w-full overflow-hidden rounded-full bg-white/8", className)} role="progressbar" aria-valuenow={Math.round(value)} aria-valuemax={Math.round(max)}>
-      <div className="h-full rounded-full transition-[width] duration-700 ease-out" style={{ width: `${pct}%`, background: color }} />
+      <div className="h-full rounded-full transition-[width] duration-300 ease-out" style={{ width: `${pct}%`, background: color }} />
     </div>
   );
 }
@@ -295,7 +295,7 @@ export function Ring({
             strokeDasharray={c}
             strokeDashoffset={c * (1 - pct)}
             style={{ filter: `drop-shadow(0 0 5px ${from}55)` }}
-            className="transition-[stroke-dashoffset] duration-700 ease-out"
+            className="transition-[stroke-dashoffset] duration-300 ease-out"
           />
         )}
       </svg>

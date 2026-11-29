@@ -1,5 +1,9 @@
-// All days in the app are Australia/Sydney calendar days as "YYYY-MM-DD".
-export const TZ = "Australia/Sydney";
+// All days in the app are calendar days in my own timezone, as "YYYY-MM-DD".
+// Brisbane has no daylight saving, so in summer it runs an hour behind Sydney:
+// on Sydney time the app rolled over to "tomorrow" at 11 pm.
+// NEXT_PUBLIC_EMBER_TZ overrides it (it has to be NEXT_PUBLIC so the server and
+// the browser always agree on what "today" is).
+export const TZ = process.env.NEXT_PUBLIC_EMBER_TZ || "Australia/Brisbane";
 
 const dayFmt = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" });
 
@@ -62,7 +66,7 @@ export function relativeDay(day: string): string {
   return fmtDay(day);
 }
 
-/** Current Sydney clock time as "HH:MM". */
+/** Current local clock time as "HH:MM". */
 export function nowTime(): string {
   return new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date());
 }

@@ -27,8 +27,8 @@
 
   /* Text tiers */
   --color-fg: #f5f5f7;
-  --color-muted: rgb(235 235 245 / 0.64);
-  --color-faint: rgb(235 235 245 / 0.44);
+  --color-muted: rgb(235 235 245 / 0.72);
+  --color-faint: rgb(235 235 245 / 0.58); /* 4.5:1 or better on every surface */
 
   /* Accent */
   --color-accent: #ff9f0a;
@@ -51,6 +51,7 @@
 
   --radius-card: 1.375rem;
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 :root {
@@ -159,6 +160,24 @@ h3 {
   outline: none;
 }
 
+/* An icon that beats at a given tempo: set --beat to the seconds per beat. */
+@keyframes beat {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  12% {
+    transform: scale(1.28);
+  }
+  24% {
+    transform: scale(1);
+  }
+}
+.beat {
+  animation: beat var(--beat, 1s) ease-out infinite;
+  transform-origin: center;
+}
+
 /* Plain list rows: hairline between, nothing around. */
 .rows > * + * {
   border-top: 1px solid var(--color-line);
@@ -240,7 +259,7 @@ input[type="checkbox"] {
   }
 }
 .animate-sheet {
-  animation: sheet-up 0.34s var(--ease-out-quint);
+  animation: sheet-up 0.28s var(--ease-out-quint);
 }
 .animate-fade {
   animation: fade-in 0.2s ease-out;

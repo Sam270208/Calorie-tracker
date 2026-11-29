@@ -63,6 +63,9 @@ function SidebarPanel({
   const searchRef = useRef<HTMLInputElement>(null);
   const q = query.trim().toLowerCase();
   const items = q ? NAV.filter((n) => (n.label + " " + n.keywords).toLowerCase().includes(q)) : NAV;
+  // The dashboard already shows the training week and last night's recovery,
+  // so the sidebar leaves them out there rather than repeating them.
+  const onDashboard = pathname === "/";
 
   return (
     <div className="glass flex h-full flex-col overflow-hidden rounded-[26px] text-[15px]">
@@ -144,7 +147,7 @@ function SidebarPanel({
           </ul>
         </nav>
 
-        {expanded && (
+        {expanded && !onDashboard && (
           <>
             <h2 className="mb-1 mt-6 px-3.5 text-[12px] font-semibold text-faint">This week</h2>
             <Suspense fallback={<Placeholder className="mx-3.5 mt-2 h-24" />}>
@@ -155,7 +158,7 @@ function SidebarPanel({
       </div>
 
       {/* Recovery card */}
-      {expanded ? (
+      {onDashboard ? null : expanded ? (
         <Suspense fallback={<Placeholder className="mx-3 mb-3 h-[86px]" />}>
           <RecoveryCard data={data} onNavigate={onNavigate} />
         </Suspense>
@@ -362,7 +365,7 @@ export function AppShell({ data, initialCollapsed, children }: { data: SidebarPr
       {/* Desktop: floating glass panel */}
       <aside
         className={cx(
-          "fixed bottom-4 left-4 top-4 z-30 hidden transition-[width] duration-300 ease-in-out lg:block",
+          "fixed bottom-4 left-4 top-4 z-30 hidden transition-[width] duration-[280ms] ease-[var(--ease-drawer)] lg:block",
           collapsed ? "w-[76px]" : "w-[272px]",
         )}
       >
@@ -430,6 +433,7 @@ export function AppShell({ data, initialCollapsed, children }: { data: SidebarPr
                       key={q.id}
                       variants={reduce ? { open: { opacity: 1 }, closed: { opacity: 0 } } : { open: { opacity: 1, y: 0, scale: 1 }, closed: { opacity: 0, y: 28, scale: 0.9 } }}
                       transition={{ type: "spring", stiffness: 520, damping: 34 }}
+                      style={{ transformOrigin: "50% 100%" }}
                     >
                       {q.href ? (
                         <Link href={q.href} prefetch onClick={() => setQuick(false)} className={cls}>
@@ -507,7 +511,7 @@ export function AppShell({ data, initialCollapsed, children }: { data: SidebarPr
 
       {/* Phone: overlay drawer with the full navigation */}
       <div
-        className={cx("fixed inset-0 z-40 bg-black/60 transition-opacity duration-300 lg:hidden", drawer ? "opacity-100" : "pointer-events-none opacity-0")}
+        className={cx("fixed inset-0 z-40 bg-black/60 backdrop-blur-[3px] transition-opacity duration-200 ease-out lg:hidden", drawer ? "opacity-100" : "pointer-events-none opacity-0")}
         onClick={() => setDrawer(false)}
         aria-hidden
       />
@@ -516,7 +520,7 @@ export function AppShell({ data, initialCollapsed, children }: { data: SidebarPr
         aria-hidden={!drawer}
         inert={!drawer}
         className={cx(
-          "fixed bottom-2 left-2 top-2 z-50 w-[min(300px,calc(100vw-3.5rem))] pt-[env(safe-area-inset-top)] transition-transform duration-300 ease-[var(--ease-out-quint)] lg:hidden",
+          "fixed bottom-2 left-2 top-2 z-50 w-[min(300px,calc(100vw-3.5rem))] pt-[env(safe-area-inset-top)] transition-transform duration-300 ease-[var(--ease-drawer)] lg:hidden",
           drawer ? "translate-x-0" : "-translate-x-[110%]",
         )}
       >
@@ -525,12 +529,32 @@ export function AppShell({ data, initialCollapsed, children }: { data: SidebarPr
 
       <main
         className={cx(
-          "px-4 transition-[padding] duration-300 ease-in-out sm:px-6 lg:pb-12 lg:pr-8 lg:pt-10",
+          "px-4 transition-[padding] duration-[280ms] ease-[var(--ease-drawer)] sm:px-6 lg:pb-12 lg:pr-8 lg:pt-10",
           focus ? "pb-28 pt-4" : "pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))]",
           collapsed ? "lg:pl-[calc(76px+3rem)]" : "lg:pl-[calc(272px+3rem)]",
         )}
       >
-        <div className="mx-auto max-w-[1040px]">{children}</div>
+        <div className="mx-auto max-w-[1040px]">
+          {children}
+          {!focus && (
+            <footer className="mt-12 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-line pt-5 text-[13px] text-muted">
+              <span className="flex items-center gap-2 font-semibold text-fg">
+                <Logo size={20} /> Ember
+              </span>
+              <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-1">
+                <Link href="/devices" className="hover:text-fg">
+                  Devices and sync
+                </Link>
+                <Link href="/settings" className="hover:text-fg">
+                  Settings
+                </Link>
+                <a href="/api/export?format=json" className="hover:text-fg">
+                  Download my data
+                </a>
+              </nav>
+            </footer>
+          )}
+        </div>
       </main>
     </div>
   );

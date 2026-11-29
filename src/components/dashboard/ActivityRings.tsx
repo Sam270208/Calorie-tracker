@@ -13,7 +13,7 @@ function Rings({ rings, size = 116, stroke = 11, gap = 3 }: { rings: ActivityRin
         const pct = ring.max > 0 ? Math.min(1, Math.max(0, ring.value / ring.max)) : 0;
         return (
           <g key={ring.label}>
-            <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={ring.color} strokeOpacity={0.16} strokeWidth={stroke} />
+            <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={ring.color} strokeOpacity={0.3} strokeWidth={stroke} />
             {pct > 0 && (
               <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={ring.color} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - pct)} style={{ filter: `drop-shadow(0 0 4px ${ring.color}66)` }} />
             )}
@@ -32,6 +32,7 @@ export function ActivityCard({
   steps,
   stepsLabel,
   usual,
+  usualLabel,
   recentAvg,
   kcal,
   activeKcal,
@@ -39,7 +40,9 @@ export function ActivityCard({
 }: {
   steps: number | null;
   stepsLabel: string;
+  /** What a full ring means: my usual steps, or my average so far while that is still being learned. */
   usual: number | null;
+  usualLabel: string;
   recentAvg: number | null;
   /** Expenditure adjustment from steps, already worked out elsewhere. */
   kcal: number | null;
@@ -55,15 +58,40 @@ export function ActivityCard({
     return (
       <section className="card flex h-full flex-col p-4 sm:p-5">
         {head}
-        <div className="grid flex-1 place-items-center rounded-2xl bg-white/3 px-4 py-7 text-center text-[13px] text-faint">Needs step data from a device</div>
+        <div className="grid flex-1 place-items-center rounded-2xl bg-white/4 px-4 py-7 text-center text-[13px] text-muted">Needs step data from a device</div>
       </section>
     );
   }
-  const rings: ActivityRing[] = [];
-  if (steps != null) rings.push({ label: stepsLabel, value: steps, max: usual ?? 0, color: "#ff9f0a", display: fmt(steps) });
-  if (recentAvg != null) rings.push({ label: "3-day average", value: recentAvg, max: usual ?? 0, color: "#30d158", display: fmt(recentAvg) });
-  if (activeKcal != null) rings.push({ label: "Active energy", value: activeKcal, max: activeUsual ?? 0, color: "#64d2ff", display: `${fmt(activeKcal)} kcal` });
   const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${fmt(Math.abs(n))}`;
+
+  // No baseline yet (first day of steps): a ring would have nothing to fill
+  // against and just draws an empty grey arc. Show the numbers plainly instead.
+  if (usual == null) {
+    return (
+      <section className="card flex h-full flex-col p-4 sm:p-5">
+        {head}
+        <div className="grid flex-1 grid-cols-2 gap-2">
+          <div className="tile-tint px-3 py-3" style={{ "--tint": "255 159 10" } as React.CSSProperties}>
+            <div className="text-[12px] font-semibold text-accent-soft">Steps · {stepsLabel.toLowerCase()}</div>
+            <div className="num mt-1 text-[26px] font-semibold leading-none">{steps != null ? fmt(steps) : "–"}</div>
+          </div>
+          <div className="tile-tint px-3 py-3" style={{ "--tint": "100 210 255" } as React.CSSProperties}>
+            <div className="text-[12px] font-semibold text-protein">Active energy</div>
+            <div className="num mt-1 text-[26px] font-semibold leading-none">
+              {activeKcal != null ? fmt(activeKcal) : "–"}
+              {activeKcal != null && <span className="ml-1 font-sans text-[12px] font-medium tracking-normal text-muted">kcal</span>}
+            </div>
+          </div>
+        </div>
+        <p className="mt-3 border-t border-line pt-3 text-[13px] text-muted">Rings start once there is a second day of steps to compare with.</p>
+      </section>
+    );
+  }
+
+  const rings: ActivityRing[] = [];
+  if (steps != null) rings.push({ label: stepsLabel, value: steps, max: usual, color: "#ff9f0a", display: fmt(steps) });
+  if (recentAvg != null) rings.push({ label: "3-day average", value: recentAvg, max: usual, color: "#30d158", display: fmt(recentAvg) });
+  if (activeKcal != null && activeUsual != null) rings.push({ label: "Active energy", value: activeKcal, max: activeUsual, color: "#64d2ff", display: `${fmt(activeKcal)} kcal` });
 
   return (
     <section className="card flex h-full flex-col p-4 sm:p-5">
@@ -80,10 +108,16 @@ export function ActivityCard({
               <dd className="num shrink-0 text-[15px] font-semibold">{r.display}</dd>
             </div>
           ))}
+          {activeKcal != null && activeUsual == null && (
+            <div className="flex items-baseline justify-between gap-2">
+              <dt className="text-[13px] text-muted">Active energy</dt>
+              <dd className="num shrink-0 text-[15px] font-semibold">{fmt(activeKcal)} kcal</dd>
+            </div>
+          )}
         </dl>
       </div>
-      <p className="mt-3 truncate border-t border-line pt-3 text-[12px] text-faint">
-        {usual != null ? `Rings fill at your usual ${fmt(usual)} steps` : "Rings fill once there is a week of steps"}
+      <p className="mt-3 truncate border-t border-line pt-3 text-[13px] text-muted">
+        A full ring is {usualLabel} ({fmt(usual)} steps)
         {kcal != null ? ` · ${signed(kcal)} kcal vs usual` : ""}
       </p>
     </section>
