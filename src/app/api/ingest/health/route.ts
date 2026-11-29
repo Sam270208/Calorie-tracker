@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { authToken, safeEqual } from "@/lib/auth";
 import { db, hasDatabase } from "@/lib/db";
 import { addDays, today } from "@/lib/dates";
+import { kcalToKj } from "@/lib/energy";
 import { SHORTCUT_PARSER, isHealthAutoExport, isShortcutSamples, parseHealthAutoExport, parseIngest, parseShortcutSamples } from "@/lib/wearables/ingest";
 import { fmtSleep } from "@/lib/wearables/read";
 import { writeImport } from "@/lib/wearables/store";
@@ -79,7 +80,7 @@ export async function POST(request: Request) {
     const bits = [
       steps && `${Math.round(steps.value).toLocaleString("en-AU")} steps`,
       sleep && `${fmtSleep(sleep.value)} sleep`,
-      active && `${Math.round(active.value)} active kcal`,
+      active && `${Math.round(kcalToKj(active.value)).toLocaleString("en-AU")} kJ active`,
       ...(part === "core" ? [] : [`${parsed.metrics.length + parsed.weights.length} ${part} readings`]),
     ].filter(Boolean);
     const message =
