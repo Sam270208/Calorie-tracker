@@ -8,14 +8,12 @@ import { WeightInput } from "@/components/food/FoodLog";
 import { Figure, LinkButton, PageHeader, Tile, cx, fmt } from "@/components/ui";
 import { hasAI } from "@/lib/ai/client";
 import { db } from "@/lib/db";
-import { addDays, fmtDay, rangeDays, weekStart } from "@/lib/dates";
+import { addDays, fmtDay, rangeDays, today, weekStart } from "@/lib/dates";
 import { getNutritionState } from "@/lib/nutrition-data";
 import { syncPlan } from "@/lib/planner-data";
 import { getMorningCheck } from "@/lib/readiness-check";
 import { activityAdjustment } from "@/lib/wearables/activity";
 import { fmtSleep, getDailyMetrics } from "@/lib/wearables/read";
-
-export const maxDuration = 60;
 
 const fmtRate = (r: number) => `${r > 0 ? "+" : r < 0 ? "−" : ""}${Math.abs(r).toFixed(2)}`;
 const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${fmt(Math.abs(n))}`;
@@ -43,17 +41,19 @@ function Banner({ title, text, href, cta }: { title: string; text: string; href:
 const Sub = ({ children }: { children: React.ReactNode }) => <p className="mt-2 text-[12px] leading-snug text-faint">{children}</p>;
 
 export default async function Dashboard() {
-  const s = await getNutritionState();
-  const { day, settings } = s;
+  const day = today();
   const monday = weekStart(day);
-  const [plan, check, report, metrics, program, sessions] = await Promise.all([
-    syncPlan(),
+  // Everything is asked for at once, so the page costs one database round trip, not six.
+  const [s, plan, check, report, metrics, sessions] = await Promise.all([
+    getNutritionState(day),
+    syncPlan(day),
     getMorningCheck(day),
     db.coachReport.findFirst({ where: { status: { not: "dismissed" } }, orderBy: { id: "desc" }, select: { headline: true, status: true } }),
     getDailyMetrics(addDays(day, -28), day),
-    db.program.findFirst({ where: { isActive: true }, include: { days: { orderBy: { dayIndex: "asc" } } } }),
     db.workoutSession.findMany({ orderBy: [{ date: "desc" }, { id: "desc" }], take: 10 }),
   ]);
+  const { settings } = s;
+  const program = plan.program;
   const hidden = new Set(Array.isArray(settings.dashboardCards) ? (settings.dashboardCards as string[]) : []);
   const show = (id: string) => !hidden.has(id);
 

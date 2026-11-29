@@ -9,8 +9,7 @@ export const dynamic = "force-dynamic";
 
 // Endpoint for my iPhone Shortcut: it reads Apple Health (where the Luna Ring
 // and Hume Band write) and posts the day's numbers here. Authenticated with a
-// personal token created on the Devices page; the password gate lets this
-// one path through so the Shortcut does not need a browser session.
+// personal token created on the Devices page.
 export async function POST(request: Request) {
   if (!hasDatabase()) return NextResponse.json({ ok: false, error: "No database configured" }, { status: 503 });
   const header = request.headers.get("authorization") ?? "";

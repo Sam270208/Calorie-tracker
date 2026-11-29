@@ -9,7 +9,6 @@ import { getDayTotals, getNutritionState } from "@/lib/nutrition-data";
 import { getDailyMetrics } from "@/lib/wearables/read";
 
 export const metadata = { title: "Food Log" };
-export const maxDuration = 60; // photo estimates can take a little while
 
 export default async function FoodPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
   const { date: q } = await searchParams;

@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { today } from "@/lib/dates";
 import { trendWeights } from "@/lib/nutrition";
 
-// Data export. Protected by the password gate in proxy.ts like every other route.
+// Data export.
 type Delegate = { findMany: () => Promise<unknown[]> };
 
 const csv = (rows: (string | number | null | undefined)[][]) =>

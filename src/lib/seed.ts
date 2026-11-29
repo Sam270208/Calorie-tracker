@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { db } from "@/lib/db";
 
 type Ex = [name: string, muscle: string, equipment: string, pattern: string, compound: boolean, unilateral?: boolean, notes?: string];
@@ -132,7 +133,8 @@ export function ensureSeed(): Promise<void> {
   return seeding;
 }
 
-export async function getSettings() {
+// Wrapped in cache() so a page that needs settings in several places reads them once.
+export const getSettings = cache(async () => {
   await ensureSeed();
   return db.userSettings.findUniqueOrThrow({ where: { id: 1 } });
-}
+});

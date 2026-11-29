@@ -1,15 +1,18 @@
 // Keeps this week's PlannedWorkout rows in step with the active program and what I actually did.
+import { cache } from "react";
 import { db } from "./db";
 import { addDays, today as todayFn, weekStart } from "./dates";
 import { planWeek, replanRest, trainingWeekdays } from "./planner";
 import { getSettings } from "./seed";
 
-export async function activeProgram() {
-  return db.program.findFirst({
+const PLAN_LOCK = 727001; // any fixed number: names the "laying out the week" lock
+
+export const activeProgram = cache(async () =>
+  db.program.findFirst({
     where: { isActive: true },
     include: { days: { orderBy: { dayIndex: "asc" }, include: { exercises: { orderBy: { order: "asc" }, include: { exercise: true } } } } },
-  });
-}
+  }),
+);
 
 /**
  * Bring the week's plan up to date and return it.
@@ -19,8 +22,14 @@ export async function activeProgram() {
 export async function syncPlan(day = todayFn()) {
   const monday = weekStart(day);
   const sunday = addDays(monday, 6);
-  const [settings, program] = await Promise.all([getSettings(), activeProgram()]);
-  let items = await db.plannedWorkout.findMany({ where: { date: { gte: monday, lte: sunday } }, orderBy: [{ date: "asc" }, { id: "asc" }] });
+  // Everything the plan needs, in one round trip.
+  const [settings, program, planned, sessions] = await Promise.all([
+    getSettings(),
+    activeProgram(),
+    db.plannedWorkout.findMany({ where: { date: { gte: monday, lte: sunday } }, orderBy: [{ date: "asc" }, { id: "asc" }] }),
+    db.workoutSession.findMany({ where: { date: { gte: monday, lte: sunday }, finishedAt: { not: null } }, orderBy: [{ date: "asc" }, { id: "asc" }] }),
+  ]);
+  let items = planned;
 
   if (program) {
     const dayIds = program.days.map((d) => d.id);
@@ -37,8 +46,14 @@ export async function syncPlan(day = todayFn()) {
       const weekdays = trainingWeekdays(settings.trainingDays, program.daysPerWeek);
       const plan = planWeek({ monday, from: day, weekdays, dayIds, startIndex });
       if (plan.length) {
-        await db.plannedWorkout.createMany({
-          data: plan.map((p) => ({ date: p.date, programDayId: p.programDayId, name: program.days.find((d) => d.id === p.programDayId)!.name, source: "auto" })),
+        // Several pages can load at once (they are preloaded), so only one of them may lay out the week.
+        await db.$transaction(async (tx) => {
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(${PLAN_LOCK})`;
+          const already = await tx.plannedWorkout.count({ where: { date: { gte: monday, lte: sunday }, programDayId: { in: dayIds } } });
+          if (already > 0) return;
+          await tx.plannedWorkout.createMany({
+            data: plan.map((p) => ({ date: p.date, programDayId: p.programDayId, name: program.days.find((d) => d.id === p.programDayId)!.name, source: "auto" })),
+          });
         });
         items = await db.plannedWorkout.findMany({ where: { date: { gte: monday, lte: sunday } }, orderBy: [{ date: "asc" }, { id: "asc" }] });
       }
@@ -47,7 +62,6 @@ export async function syncPlan(day = todayFn()) {
 
   // Tick off what was done. A session started from a plan row is linked by id;
   // any other finished program session ticks the first matching pending row.
-  const sessions = await db.workoutSession.findMany({ where: { date: { gte: monday, lte: sunday }, finishedAt: { not: null } }, orderBy: [{ date: "asc" }, { id: "asc" }] });
   const linked = new Set(items.map((i) => i.sessionId).filter((x): x is number => x != null));
   for (const s of sessions) {
     const byLink = items.find((i) => i.sessionId === s.id);

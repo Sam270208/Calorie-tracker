@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { PrefetchKind } from "next/dist/client/components/router-reducer/router-reducer-types";
+import { Suspense, use, useEffect, useRef, useState, type ReactNode } from "react";
 import { Activity, Check, ChevronLeft, Dumbbell, HeartPulse, LayoutDashboard, Menu, Moon, PanelLeft, Search, UtensilsCrossed, X } from "lucide-react";
 import { Logo } from "./Logo";
 import { NAV } from "./nav";
@@ -14,6 +15,10 @@ export type SidebarData = {
   week: { key: string; label: string; sub: string; href: string; done: boolean }[];
   recovery: { sleep: string | null; hrv: string | null; when: string } | null;
 };
+
+// The sidebar details arrive after the first paint, so the navigation never waits for them.
+type SidebarPromise = Promise<SidebarData | null>;
+const EMPTY: SidebarData = { name: "", goal: "", week: [], recovery: null };
 
 const isActive = (pathname: string, href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href + "/"));
 
@@ -35,7 +40,7 @@ function SidebarPanel({
   onNavigate,
   mobile,
 }: {
-  data: SidebarData;
+  data: SidebarPromise;
   expanded: boolean;
   onToggle: () => void;
   onNavigate?: () => void;
@@ -46,12 +51,6 @@ function SidebarPanel({
   const searchRef = useRef<HTMLInputElement>(null);
   const q = query.trim().toLowerCase();
   const items = q ? NAV.filter((n) => (n.label + " " + n.keywords).toLowerCase().includes(q)) : NAV;
-  const initials = (data.name || "Me")
-    .split(/\s+/)
-    .map((p) => p[0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
 
   return (
     <div className="glass flex h-full flex-col overflow-hidden rounded-[26px] text-[15px]">
@@ -113,6 +112,7 @@ function SidebarPanel({
                 <li key={item.href}>
                   <Link
                     href={item.href}
+                    prefetch
                     onClick={onNavigate}
                     aria-current={active ? "page" : undefined}
                     title={expanded ? undefined : item.label}
@@ -135,70 +135,18 @@ function SidebarPanel({
         {expanded && (
           <>
             <h2 className="mb-1 mt-6 px-3.5 text-[12px] font-semibold text-faint">This week</h2>
-            <ul>
-              {data.week.length === 0 && (
-                <li>
-                  <Link href="/programs" onClick={onNavigate} className="block rounded-xl px-3.5 py-2 text-[13px] text-muted transition hover:bg-white/7 hover:text-fg">
-                    No workouts yet. Set up a program
-                  </Link>
-                </li>
-              )}
-              {data.week.map((w) => (
-                <li key={w.key}>
-                  <Link href={w.href} onClick={onNavigate} className="flex items-center gap-3 rounded-xl px-3.5 py-1.5 transition hover:bg-white/7">
-                    <span
-                      className={cx(
-                        "grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full",
-                        w.done ? "bg-accent text-[#1c1100]" : "border-[1.5px] border-white/22",
-                      )}
-                    >
-                      {w.done && <Check size={11} strokeWidth={3.2} aria-label="Done" />}
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block truncate text-[14px] font-medium">{w.label}</span>
-                      <span className="block truncate text-[12px] text-faint">{w.sub}</span>
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <Suspense fallback={<Placeholder className="mx-3.5 mt-2 h-24" />}>
+              <WeekList data={data} onNavigate={onNavigate} />
+            </Suspense>
           </>
         )}
       </div>
 
       {/* Recovery card */}
       {expanded ? (
-        <Link href="/devices" onClick={onNavigate} className="mx-3 mb-3 block rounded-2xl bg-white/6 p-3.5 transition hover:bg-white/9">
-          {data.recovery ? (
-            <>
-              <div className="mb-2.5 text-[12px] font-semibold text-faint">Recovery · {data.recovery.when}</div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <div className="flex items-center gap-1.5 text-[12px] font-medium text-sleep">
-                    <Moon size={13} aria-hidden /> Sleep
-                  </div>
-                  <div className="num mt-0.5 text-[17px] font-semibold">{data.recovery.sleep ?? "–"}</div>
-                </div>
-                <div>
-                  <div className="flex items-center gap-1.5 text-[12px] font-medium text-heart">
-                    <HeartPulse size={13} aria-hidden /> HRV
-                  </div>
-                  <div className="num mt-0.5 text-[17px] font-semibold">{data.recovery.hrv ?? "–"}</div>
-                </div>
-              </div>
-            </>
-          ) : (
-            <div className="flex items-center gap-3">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-sleep/18 text-sleep">
-                <Moon size={17} aria-hidden />
-              </span>
-              <div className="min-w-0">
-                <div className="text-[14px] font-semibold">Connect a device</div>
-                <div className="truncate text-[12px] text-faint">Sleep and HRV show up here</div>
-              </div>
-            </div>
-          )}
-        </Link>
+        <Suspense fallback={<Placeholder className="mx-3 mb-3 h-[86px]" />}>
+          <RecoveryCard data={data} onNavigate={onNavigate} />
+        </Suspense>
       ) : (
         <Link href="/devices" title="Recovery" className="mx-auto mb-2 grid h-11 w-11 place-items-center rounded-xl text-sleep transition hover:bg-white/8">
           <Moon size={19} />
@@ -207,30 +155,151 @@ function SidebarPanel({
       )}
 
       {/* Profile */}
-      <Link
-        href="/settings"
-        onClick={onNavigate}
-        className={cx("flex items-center gap-3 border-t border-white/7 px-4 py-3 transition hover:bg-white/5", !expanded && "justify-center px-0")}
-        title={expanded ? undefined : data.name || "Profile"}
-      >
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/12 text-[13px] font-semibold">{initials}</span>
-        {expanded && (
-          <span className="min-w-0">
-            <span className="block truncate text-[14px] font-semibold">{data.name || "Set up your profile"}</span>
-            <span className="block truncate text-[12px] text-faint">{data.goal}</span>
-          </span>
-        )}
-      </Link>
+      <Suspense fallback={<div className="h-[61px] border-t border-white/7" />}>
+        <Profile data={data} expanded={expanded} onNavigate={onNavigate} />
+      </Suspense>
     </div>
   );
 }
 
-export function AppShell({ data, initialCollapsed, children }: { data: SidebarData; initialCollapsed: boolean; children: ReactNode }) {
+const Placeholder = ({ className }: { className?: string }) => <div aria-hidden className={cx("rounded-2xl bg-white/5 motion-safe:animate-pulse", className)} />;
+
+function WeekList({ data: promise, onNavigate }: { data: SidebarPromise; onNavigate?: () => void }) {
+  const data = use(promise) ?? EMPTY;
+  return (
+    <ul>
+      {data.week.length === 0 && (
+        <li>
+          <Link href="/programs" onClick={onNavigate} className="block rounded-xl px-3.5 py-2 text-[13px] text-muted transition hover:bg-white/7 hover:text-fg">
+            No workouts yet. Set up a program
+          </Link>
+        </li>
+      )}
+      {data.week.map((w) => (
+        <li key={w.key}>
+          <Link href={w.href} onClick={onNavigate} className="flex items-center gap-3 rounded-xl px-3.5 py-1.5 transition hover:bg-white/7">
+            <span
+              className={cx(
+                "grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full",
+                w.done ? "bg-accent text-[#1c1100]" : "border-[1.5px] border-white/22",
+              )}
+            >
+              {w.done && <Check size={11} strokeWidth={3.2} aria-label="Done" />}
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate text-[14px] font-medium">{w.label}</span>
+              <span className="block truncate text-[12px] text-faint">{w.sub}</span>
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function RecoveryCard({ data: promise, onNavigate }: { data: SidebarPromise; onNavigate?: () => void }) {
+  const data = use(promise) ?? EMPTY;
+  return (
+    <Link href="/devices" onClick={onNavigate} className="mx-3 mb-3 block rounded-2xl bg-white/6 p-3.5 transition hover:bg-white/9">
+      {data.recovery ? (
+        <>
+          <div className="mb-2.5 text-[12px] font-semibold text-faint">Recovery · {data.recovery.when}</div>
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <div className="flex items-center gap-1.5 text-[12px] font-medium text-sleep">
+                <Moon size={13} aria-hidden /> Sleep
+              </div>
+              <div className="num mt-0.5 text-[17px] font-semibold">{data.recovery.sleep ?? "–"}</div>
+            </div>
+            <div>
+              <div className="flex items-center gap-1.5 text-[12px] font-medium text-heart">
+                <HeartPulse size={13} aria-hidden /> HRV
+              </div>
+              <div className="num mt-0.5 text-[17px] font-semibold">{data.recovery.hrv ?? "–"}</div>
+            </div>
+          </div>
+        </>
+      ) : (
+        <div className="flex items-center gap-3">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-sleep/18 text-sleep">
+            <Moon size={17} aria-hidden />
+          </span>
+          <div className="min-w-0">
+            <div className="text-[14px] font-semibold">Connect a device</div>
+            <div className="truncate text-[12px] text-faint">Sleep and HRV show up here</div>
+          </div>
+        </div>
+      )}
+    </Link>
+  );
+}
+
+function Profile({ data: promise, expanded, onNavigate }: { data: SidebarPromise; expanded: boolean; onNavigate?: () => void }) {
+  const data = use(promise) ?? EMPTY;
+  const initials = (data.name || "Me")
+    .split(/\s+/)
+    .map((p) => p[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+  return (
+    <Link
+    href="/settings"
+    onClick={onNavigate}
+    className={cx("flex items-center gap-3 border-t border-white/7 px-4 py-3 transition hover:bg-white/5", !expanded && "justify-center px-0")}
+    title={expanded ? undefined : data.name || "Profile"}
+  >
+    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/12 text-[13px] font-semibold">{initials}</span>
+    {expanded && (
+      <span className="min-w-0">
+        <span className="block truncate text-[14px] font-semibold">{data.name || "Set up your profile"}</span>
+        <span className="block truncate text-[12px] text-faint">{data.goal}</span>
+      </span>
+    )}
+  </Link>
+  );
+}
+
+export function AppShell({ data, initialCollapsed, children }: { data: SidebarPromise; initialCollapsed: boolean; children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(initialCollapsed);
   const [drawer, setDrawer] = useState(false);
   const pathname = usePathname();
   const focus = FOCUS.test(pathname);
   const tabActive = TABS.some((t) => isActive(pathname, t.href));
+
+  const router = useRouter();
+
+  // Keep every main screen loaded in memory, so opening one is instant.
+  // When the data behind one changes, Next tells us and it is fetched again.
+  useEffect(() => {
+    let active = true;
+    const warm = (href: string) => {
+      if (active && !document.hidden) router.prefetch(href, { kind: PrefetchKind.FULL, onInvalidate: () => warm(href) });
+    };
+    const warmAll = () => NAV.forEach((n) => warm(n.href));
+    warmAll();
+
+    // Coming back to the app after a while: show fresh numbers, not the ones from earlier.
+    let hiddenAt = 0;
+    const onVisibility = () => {
+      if (document.hidden) hiddenAt = Date.now();
+      else if (hiddenAt && Date.now() - hiddenAt > 60_000) router.refresh();
+      else warmAll();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      active = false;
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [router]);
+
+  // A workout or program saves as I go without redrawing every other screen.
+  // On the way out, drop what is held in memory so those screens show the new numbers.
+  const wasFocus = useRef(focus);
+  useEffect(() => {
+    if (wasFocus.current && !focus) router.refresh();
+    wasFocus.current = focus;
+  }, [focus, router]);
 
   const toggle = () => {
     const next = !collapsed;
@@ -288,6 +357,7 @@ export function AppShell({ data, initialCollapsed, children }: { data: SidebarDa
               <Link
                 key={t.href}
                 href={t.href}
+                prefetch
                 aria-current={active ? "page" : undefined}
                 className={cx(
                   "flex h-[52px] flex-col items-center justify-center gap-0.5 rounded-full text-[10.5px] font-semibold transition-colors",

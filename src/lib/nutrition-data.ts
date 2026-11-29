@@ -31,8 +31,8 @@ export async function getDayTotals(from: string, to: string): Promise<Map<string
 }
 
 export async function getNutritionState(day = todayFn()) {
-  const settings = await getSettings();
-  const [weights, totals, statuses, target, lastKnown] = await Promise.all([
+  const [settings, weights, totals, statuses, target, lastKnown] = await Promise.all([
+    getSettings(),
     db.weightLog.findMany({ orderBy: { date: "asc" } }),
     getDayTotals(addDays(day, -35), day),
     db.dayStatus.findMany({ where: { excluded: true, date: { gte: addDays(day, -35) } } }),

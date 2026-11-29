@@ -10,8 +10,10 @@ const fmtRate = (r: number) => `${r > 0 ? "+" : r < 0 ? "−" : ""}${Math.abs(r)
 const Sub = ({ children }: { children: React.ReactNode }) => <p className="mt-2 text-[12px] leading-snug text-faint">{children}</p>;
 
 export default async function StrategyPage() {
-  const s = await getNutritionState();
-  const history = await db.weeklyTarget.findMany({ where: { status: "accepted" }, orderBy: { id: "desc" }, take: 8 });
+  const [s, history] = await Promise.all([
+    getNutritionState(),
+    db.weeklyTarget.findMany({ where: { status: "accepted" }, orderBy: { id: "desc" }, take: 8 }),
+  ]);
   const days = diffDays(s.day, s.checkInDate);
   const { settings, targets, estimate } = s;
   const live = estimate.status === "live";

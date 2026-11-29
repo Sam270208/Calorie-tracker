@@ -1,7 +1,5 @@
-// Single-password gate. The cookie holds a hash derived from APP_PASSWORD,
-// so changing the password signs every device out.
-export const AUTH_COOKIE = "ember_auth";
-
+// The app itself opens without a login. These helpers hash and compare the
+// token my iPhone Shortcut sends, so only the hash is ever stored.
 export async function authToken(password: string): Promise<string> {
   const data = new TextEncoder().encode("ember-fitness:v1:" + password);
   const digest = await crypto.subtle.digest("SHA-256", data);

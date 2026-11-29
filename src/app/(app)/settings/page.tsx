@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { logout } from "@/app/login/actions";
 import { Submit } from "@/components/client";
 import { ImportData } from "@/components/settings/ImportData";
 import { Card, Field, Input, PageHeader, Select, btn } from "@/components/ui";
@@ -152,14 +151,6 @@ export default async function SettingsPage() {
                 ? "Photo food logging, the coach and plan import are on. Usage is billed to your Anthropic account."
                 : "Add ANTHROPIC_API_KEY in Vercel (Settings, Environment Variables) and redeploy to turn on photo food logging, the coach and plan import."}
             </p>
-          </Card>
-
-          <Card title="This device">
-            <form action={logout}>
-              <Submit variant="soft" pendingText="Signing out…">
-                Lock app on this device
-              </Submit>
-            </form>
           </Card>
         </div>
       </div>
