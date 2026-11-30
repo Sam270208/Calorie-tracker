@@ -48,7 +48,7 @@ export function FoodsManager({ foods }: { foods: FoodRow[] }) {
                     </span>
                     <span className="num text-[15px] font-semibold">
                       {fmt(f.kcal)}
-                      <span className="ml-1 font-sans text-[12px] font-normal text-faint">kcal</span>
+                      <span className="font-sans text-[12px] font-normal text-faint">{` kcal`}</span>
                     </span>
                     <ChevronRight size={16} className="shrink-0 text-faint" aria-hidden />
                   </span>

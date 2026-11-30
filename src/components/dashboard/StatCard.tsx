@@ -39,7 +39,7 @@ export function StatCard({
         </div>
         <div className={cx("num whitespace-nowrap text-[28px] font-semibold leading-none", tone === "accent" && "text-accent", tone === "good" && "text-carbs")}>
           {value}
-          {unit && <span className="ml-1 font-sans text-[13px] font-medium tracking-normal text-muted">{unit}</span>}
+          {unit && <span className="font-sans text-[13px] font-medium tracking-normal text-muted">{` ${unit}`}</span>}
         </div>
         {sub && <div className={cx("mt-1.5 truncate text-[12px]", subGood ? "font-medium text-carbs" : "text-faint")}>{sub}</div>}
       </Link>

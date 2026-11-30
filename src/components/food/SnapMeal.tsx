@@ -183,7 +183,7 @@ export function SnapMeal({ date, enabled, variant = "pill" }: { date: string; en
               <div className="min-w-0">
                 <div className="num text-[28px] font-semibold leading-none">
                   {fmt(total.kcal)}
-                  <span className="ml-1 font-sans text-[13px] font-medium text-muted">kcal</span>
+                  <span className="font-sans text-[13px] font-medium text-muted">{` kcal`}</span>
                 </div>
                 <div className="num mt-1.5 text-[13px] text-muted">
                   <span className="text-protein">P {fmt(total.protein)}</span> · <span className="text-carbs">C {fmt(total.carbs)}</span> · <span className="text-fat">F {fmt(total.fat)}</span>

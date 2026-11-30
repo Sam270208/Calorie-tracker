@@ -118,10 +118,10 @@ export function FoodLog({
           <div className="min-w-0 flex-1">
             <div className="num text-[34px] font-semibold leading-none">
               {fmt(total.kcal)}
-              <span className="ml-1.5 font-sans text-[13px] font-medium tracking-normal text-muted">of {fmt(targets.calories)} kcal</span>
+              <span className="font-sans text-[13px] font-medium tracking-normal text-muted">{` of ${fmt(targets.calories)} kcal`}</span>
             </div>
             <div className="num mt-1.5 text-[13px] text-muted">
-              {fmt(Math.abs(left))} kcal {left < 0 ? "over target" : "left"}
+              {`${fmt(Math.abs(left))} kcal ${left < 0 ? "over target" : "left"}`}
             </div>
           </div>
         </div>
@@ -159,7 +159,7 @@ export function FoodLog({
               {rows.length > 0 && (
                 <span className="num mr-1 text-[17px] font-semibold">
                   {fmt(t.kcal)}
-                  <span className="ml-1 font-sans text-[12px] font-normal tracking-normal text-faint">kcal</span>
+                  <span className="font-sans text-[12px] font-normal tracking-normal text-faint">{` kcal`}</span>
                 </span>
               )}
               <button onClick={() => setMenuMeal(meal.id)} aria-label={`${meal.label} options`} className="grid h-11 w-9 place-items-center rounded-full text-faint transition hover:bg-white/8 hover:text-fg">

@@ -82,7 +82,7 @@ export function TodayCard({ eaten, targets, date, aiEnabled, quick = [] }: { eat
                 <dt className="font-sans text-[12px] text-faint">{k}</dt>
                 <dd className="text-[20px] font-semibold leading-tight">
                   {v}
-                  <span className="ml-1 font-sans text-[12px] font-medium tracking-normal text-muted">kcal</span>
+                  <span className="font-sans text-[12px] font-medium tracking-normal text-muted">{` kcal`}</span>
                 </dd>
               </div>
             ))}
@@ -105,7 +105,7 @@ export function TodayCard({ eaten, targets, date, aiEnabled, quick = [] }: { eat
                 </div>
                 <div className="num mt-1 whitespace-nowrap text-[19px] font-semibold leading-none">
                   {fmt(Math.abs(n))}
-                  <span className="ml-0.5 font-sans text-[11px] font-medium tracking-normal text-muted">g</span>
+                  <span className="font-sans text-[11px] font-medium tracking-normal text-muted">{` g`}</span>
                 </div>
                 <div className="num mb-2 mt-1 truncate text-[11px] text-faint">{mode === "eaten" ? `of ${t} g` : n < 0 ? "over" : "left"}</div>
                 <Bar value={v} max={t} color={`rgb(${tint})`} className="!bg-white/12" />

@@ -44,7 +44,7 @@ export function HabitTracker({ habits, letters, weekFrom }: { habits: Habit[]; /
             <Flame size={15} aria-hidden /> Habits
           </h3>
           <p className="num mt-0.5 truncate text-[13px] text-muted">
-            {doneToday} of {habits.length} done today
+            {`${doneToday} of ${habits.length} done today`}
           </p>
         </div>
         <Segmented

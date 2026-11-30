@@ -56,14 +56,14 @@ export function HeartChart({ points: all, height = 132 }: { points: HeartPoint[]
             </div>
             <div className="num text-[22px] font-semibold leading-tight">
               {hrv != null ? Math.round(hrv) : "–"}
-              <span className="ml-1 font-sans text-[12px] font-medium tracking-normal text-muted">ms</span>
+              <span className="font-sans text-[12px] font-medium tracking-normal text-muted">{` ms`}</span>
             </div>
           </div>
           <div>
             <div className="text-[12px] font-medium text-muted">Resting HR</div>
             <div className="num text-[22px] font-semibold leading-tight">
               {rhr != null ? Math.round(rhr) : "–"}
-              <span className="ml-1 font-sans text-[12px] font-medium tracking-normal text-muted">bpm</span>
+              <span className="font-sans text-[12px] font-medium tracking-normal text-muted">{` bpm`}</span>
             </div>
           </div>
         </div>

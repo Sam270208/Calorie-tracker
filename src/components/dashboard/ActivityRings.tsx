@@ -1,5 +1,5 @@
 import { Footprints } from "lucide-react";
-import { fmt } from "@/components/ui";
+import { RING_TRACK, fmt } from "@/components/ui";
 import { kcalToKj } from "@/lib/energy";
 
 export type ActivityRing = { label: string; value: number; max: number; color: string; display: string };
@@ -11,10 +11,12 @@ function Rings({ rings, size = 116, stroke = 11, gap = 3 }: { rings: ActivityRin
       {rings.map((ring, i) => {
         const r = (size - stroke) / 2 - i * (stroke + gap);
         const c = 2 * Math.PI * r;
-        const pct = ring.max > 0 ? Math.min(1, Math.max(0, ring.value / ring.max)) : 0;
+        const raw = ring.max > 0 ? Math.min(1, Math.max(0, ring.value / ring.max)) : 0;
+        const pct = raw > 0 ? Math.max(raw, 0.035) : 0;
         return (
           <g key={ring.label}>
-            <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={ring.color} strokeOpacity={0.3} strokeWidth={stroke} />
+            <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={RING_TRACK} strokeWidth={stroke} />
+            <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={ring.color} strokeOpacity={0.14} strokeWidth={stroke} />
             {pct > 0 && (
               <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={ring.color} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - pct)} style={{ filter: `drop-shadow(0 0 4px ${ring.color}66)` }} />
             )}
@@ -81,7 +83,7 @@ export function ActivityCard({
             <div className="text-[12px] font-semibold text-protein">Active energy</div>
             <div className="num mt-1 text-[26px] font-semibold leading-none">
               {activeKcal != null ? fmt(kcalToKj(activeKcal)) : "–"}
-              {activeKcal != null && <span className="ml-1 font-sans text-[12px] font-medium tracking-normal text-muted">kJ</span>}
+              {activeKcal != null && <span className="font-sans text-[12px] font-medium tracking-normal text-muted">{` kJ`}</span>}
             </div>
           </div>
         </div>
@@ -119,8 +121,7 @@ export function ActivityCard({
         </dl>
       </div>
       <p className="mt-3 truncate border-t border-line pt-3 text-[13px] text-muted">
-        A full ring is {usualLabel} ({fmt(usual)} steps)
-        {kcal != null ? ` · ${signed(kcal)} kcal vs usual` : ""}
+        {`A full ring is ${usualLabel} (${fmt(usual)} steps)${kcal != null ? ` · ${signed(kcal)} kcal vs usual` : ""}`}
       </p>
     </section>
   );

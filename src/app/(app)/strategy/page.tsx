@@ -53,7 +53,7 @@ export default async function StrategyPage() {
         </div>
         <div className="num text-[44px] font-semibold leading-none">
           {fmt(targets.calories)}
-          <span className="ml-1.5 font-sans text-[15px] font-medium tracking-normal text-muted">kcal</span>
+          <span className="font-sans text-[15px] font-medium tracking-normal text-muted">{` kcal`}</span>
         </div>
         <div className="mt-5 grid grid-cols-3 gap-4">
           {(
@@ -69,7 +69,7 @@ export default async function StrategyPage() {
               </div>
               <div className="num mb-2 mt-0.5 text-[20px] font-semibold leading-tight">
                 {g}
-                <span className="ml-0.5 font-sans text-[13px] font-medium tracking-normal text-muted">g</span>
+                <span className="font-sans text-[13px] font-medium tracking-normal text-muted">{` g`}</span>
               </div>
               <Bar value={kcal} max={targets.calories} color={color} />
               <div className="num mt-1.5 text-[12px] text-muted">{Math.round((kcal / targets.calories) * 100)}% of calories</div>

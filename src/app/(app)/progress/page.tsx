@@ -35,7 +35,7 @@ function Mini({ name, value, unit, sub, color }: { name: string; value: React.Re
       </div>
       <div className="num mt-1 whitespace-nowrap text-[21px] font-semibold leading-none sm:text-[26px]">
         {value}
-        {unit && <span className="ml-1 font-sans text-[12px] font-medium tracking-normal text-muted sm:text-[13px]">{unit}</span>}
+        {unit && <span className="font-sans text-[12px] font-medium tracking-normal text-muted sm:text-[13px]">{` ${unit}`}</span>}
       </div>
       {sub && <div className="num mt-1.5 truncate text-xs text-faint">{sub}</div>}
     </div>
@@ -131,7 +131,7 @@ async function WeightTab({ range }: { range?: string }) {
         <div className="mb-4 flex items-end justify-between gap-4">
           <div className="num text-[44px] font-semibold leading-none">
             {s.currentWeight.toFixed(1)}
-            <span className="ml-1 font-sans text-[15px] font-medium tracking-normal text-muted">kg</span>
+            <span className="font-sans text-[15px] font-medium tracking-normal text-muted">{` kg`}</span>
           </div>
           <dl className="num grid grid-cols-[auto_auto] items-baseline gap-x-2.5 gap-y-1 pb-0.5 text-right">
             <dt className="font-sans text-[12px] text-faint">Per week</dt>
