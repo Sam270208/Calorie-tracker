@@ -56,7 +56,7 @@ function Card({ metric, index, scrollX, step, flat }: { metric: Metric; index: n
   const opacity = useTransform(offset, [-1, 0, 1], [0.6, 1, 0.6], { clamp: true });
   const Icon = ICON[metric.id];
   return (
-    <motion.li data-card className="w-[72%] shrink-0 snap-center" style={flat ? undefined : { rotateY, scale, opacity, transformPerspective: 900 }}>
+    <motion.li data-card className="w-[calc(100%-0.625rem)] shrink-0 snap-center" style={flat ? undefined : { rotateY, scale, opacity, transformPerspective: 900 }}>
       <Link href={metric.href} className="tile-tint block p-3.5" style={{ "--tint": metric.tint } as React.CSSProperties}>
         <div className="flex items-center gap-1.5 text-[12px] font-semibold" style={{ color: `rgb(${metric.tint})` }}>
           <Icon size={14} aria-hidden className={metric.bpm ? "beat" : undefined} style={metric.bpm ? ({ "--beat": `${(60 / metric.bpm).toFixed(2)}s` } as React.CSSProperties) : undefined} />
@@ -64,7 +64,7 @@ function Card({ metric, index, scrollX, step, flat }: { metric: Metric; index: n
         </div>
         <div className="num mb-2 mt-1.5 whitespace-nowrap text-[28px] font-semibold leading-none">
           {metric.value}
-          {metric.unit && <span className="ml-1 font-sans text-[13px] font-medium tracking-normal text-muted">{metric.unit}</span>}
+          {metric.unit && <span className="font-sans text-[13px] font-medium tracking-normal text-muted">{` ${metric.unit}`}</span>}
         </div>
         <Spark series={metric.series} tint={metric.tint} />
         <div className="mt-2 truncate text-[12px] text-muted">{metric.caption}</div>
@@ -76,7 +76,9 @@ function Card({ metric, index, scrollX, step, flat }: { metric: Metric; index: n
 /**
  * Health metrics as a row to swipe through on a phone. The swipe is the
  * browser's own (so it scrolls and flicks like everything else); the cards
- * either side turn and shrink a little as they leave the centre.
+ * either side turn and shrink a little as they leave the centre. Each card is
+ * sized so the next one shows 14px of its edge: no more than its own padding,
+ * which means an edge of card and never a sliced line of text.
  */
 export function MetricCarousel({ metrics, className }: { metrics: Metric[]; className?: string }) {
   const ref = useRef<HTMLUListElement>(null);
@@ -101,7 +103,7 @@ export function MetricCarousel({ metrics, className }: { metrics: Metric[]; clas
 
   return (
     <div className={className}>
-      <ul ref={ref} aria-label="Health metrics" className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-[14%] pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <ul ref={ref} aria-label="Health metrics" className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {metrics.map((m, i) => (
           <Card key={m.id} metric={m} index={i} scrollX={scrollX} step={step} flat={Boolean(reduce)} />
         ))}

@@ -147,7 +147,7 @@ export function Figure({ value, unit, size = "md" }: { value: ReactNode; unit?: 
   return (
     <div className={cx("num font-semibold leading-none", sizes[size])}>
       {value}
-      {unit && <span className="ml-1 font-sans text-[13px] font-medium tracking-normal text-muted">{unit}</span>}
+      {unit && <span className="font-sans text-[13px] font-medium tracking-normal text-muted">{` ${unit}`}</span>}
     </div>
   );
 }
@@ -215,7 +215,7 @@ export function Stat({ label, value, unit, sub }: { label: string; value: ReactN
       <div className="truncate text-[13px] text-muted">{label}</div>
       <div className="num mt-1 text-[26px] font-semibold leading-none">
         {value}
-        {unit && <span className="ml-1 font-sans text-[13px] font-medium tracking-normal text-muted">{unit}</span>}
+        {unit && <span className="font-sans text-[13px] font-medium tracking-normal text-muted">{` ${unit}`}</span>}
       </div>
       {sub && <div className="mt-1.5 text-xs text-faint">{sub}</div>}
     </div>
@@ -251,6 +251,10 @@ export function Bar({ value, max, color = "var(--color-accent)", className }: { 
   );
 }
 
+/** Empty part of every ring. White at this strength is about 3:1 against a card, which a tinted 16% was not. */
+export const RING_TRACK = "rgb(255 255 255 / 0.2)";
+const MIN_ARC = 0.035;
+
 /** Progress ring with a gradient stroke and a soft glow, in the spirit of activity rings. */
 export function Ring({
   value,
@@ -272,7 +276,9 @@ export function Ring({
   const id = useId();
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
-  const pct = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0;
+  const raw = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0;
+  // Anything above zero gets at least a short arc: a rounded cap alone reads as a speck, not progress.
+  const pct = raw > 0 ? Math.max(raw, MIN_ARC) : 0;
   return (
     <div className="relative grid shrink-0 place-items-center" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90 overflow-visible" aria-hidden>
@@ -282,7 +288,9 @@ export function Ring({
             <stop offset="1" stopColor={to} />
           </linearGradient>
         </defs>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={from} strokeOpacity={0.16} strokeWidth={stroke} />
+        {/* Track: neutral and light enough to read as a ring when it is empty, with a hint of the ring's colour. */}
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={RING_TRACK} strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={from} strokeOpacity={0.14} strokeWidth={stroke} />
         {pct > 0 && (
           <circle
             cx={size / 2}

@@ -76,7 +76,7 @@ export async function TrainingInsights({ weeks = 12 }: { weeks?: number }) {
           <span className="min-w-0 truncate text-[15px] font-semibold">{r.name}</span>
           <span className="num shrink-0 text-[15px] font-semibold">
             {r.e1rm.toFixed(1)}
-            <span className="ml-1 font-sans text-[12px] font-normal text-faint">kg e1RM</span>
+            <span className="font-sans text-[12px] font-normal text-faint">{` kg e1RM`}</span>
           </span>
         </div>
         <div className="num mt-0.5 truncate text-[12px] text-faint">

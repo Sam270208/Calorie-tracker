@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { BedDouble, HeartPulse, Moon, MoonStar, Sunrise, Wind } from "lucide-react";
+import { BedDouble, Moon, MoonStar, Sunrise, Wind } from "lucide-react";
 import { Segmented } from "@/components/client";
 import { cx } from "@/components/ui";
 
@@ -53,10 +53,11 @@ const clock = (hhmm: string) => {
 };
 
 /**
- * Sleep and recovery: last night's totals as tiles, the deep / light / REM
- * breakdown by day, week or month, and a bedtime schedule.
+ * Sleep: last night's duration, the deep / light / REM breakdown by day, week
+ * or month, and a bedtime schedule. HRV and resting heart rate live in the
+ * Heart card (and the carousel on a phone), so they are not repeated here.
  */
-export function SleepCard({ nights, hrv, restingHr, lastNight }: { nights: Night[]; hrv: number | null; restingHr: number | null; lastNight: boolean }) {
+export function SleepCard({ nights, lastNight }: { nights: Night[]; lastNight: boolean }) {
   const [view, setView] = useState<View>("stages");
   const [range, setRange] = useState<Range>("day");
   const [pick, setPick] = useState<string | null>(null);
@@ -104,30 +105,8 @@ export function SleepCard({ nights, hrv, restingHr, lastNight }: { nights: Night
         />
       </div>
 
-      {/* Totals: kept exactly as before, now as tinted tiles. */}
-      <div className="grid grid-cols-3 gap-2">
-        {(
-          [
-            ["Sleep", latest?.total != null ? dur(latest.total) : "–", undefined, "125 122 255", <Moon key="i" size={13} aria-hidden />],
-            ["HRV", hrv != null ? String(Math.round(hrv)) : "–", hrv != null ? "ms" : undefined, "255 100 130", <HeartPulse key="i" size={13} aria-hidden />],
-            ["Resting HR", restingHr != null ? String(Math.round(restingHr)) : "–", restingHr != null ? "bpm" : undefined, "255 100 130", <HeartPulse key="i" size={13} aria-hidden />],
-          ] as const
-        ).map(([label, value, unit, tint, icon]) => (
-          <div key={label} className="tile-tint min-w-0 px-3 py-2.5" style={{ "--tint": tint } as React.CSSProperties}>
-            <div className="flex items-center gap-1 truncate text-[11px] font-semibold" style={{ color: `rgb(${tint})` }}>
-              {icon}
-              <span className="truncate">{label}</span>
-            </div>
-            <div className="num mt-1 whitespace-nowrap text-[19px] font-semibold leading-none">
-              {value}
-              {unit && <span className="ml-0.5 font-sans text-[11px] font-medium tracking-normal text-muted">{unit}</span>}
-            </div>
-          </div>
-        ))}
-      </div>
-
       {view === "stages" ? (
-        <div className="mt-4">
+        <div>
           <div className="mb-3 flex items-end justify-between gap-3">
             <div className="min-w-0">
               <div className={cx("text-[12px] font-medium", picked && range !== "day" ? "text-accent-soft" : "text-faint")}>
@@ -225,7 +204,7 @@ export function SleepCard({ nights, hrv, restingHr, lastNight }: { nights: Night
                     </dt>
                     <dd className="num mt-0.5 whitespace-nowrap text-[15px] font-semibold">
                       {dur(mins)}
-                      <span className="ml-1 font-sans text-[12px] font-normal text-faint">{Math.round((mins / splitTotal) * 100)}%</span>
+                      <span className="font-sans text-[12px] font-normal text-faint">{` ${Math.round((mins / splitTotal) * 100)}%`}</span>
                     </dd>
                   </div>
                 ))}
@@ -252,7 +231,7 @@ function ScheduleView({ avgSleep }: { avgSleep: number | null }) {
   const wake = schedule && avgSleep != null ? shift(schedule.bed, Math.round(avgSleep)) : null;
 
   return (
-    <div className="mt-4">
+    <div>
       {schedule ? (
         <ol className="grid grid-cols-3 gap-2">
           {(

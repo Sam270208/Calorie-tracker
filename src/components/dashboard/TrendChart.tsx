@@ -58,7 +58,7 @@ export function TrendChart({ points, height = 170, goalKg }: { points: TrendPoin
           <div className={cx("text-[12px] font-medium", picked ? "text-accent-soft" : "text-faint")}>{picked ? short(picked.date) : "Latest"}</div>
           <div className="num text-[30px] font-semibold leading-none">
             {shown?.trend != null ? shown.trend.toFixed(1) : "–"}
-            <span className="ml-1 font-sans text-[13px] font-medium tracking-normal text-muted">kg trend</span>
+            <span className="font-sans text-[13px] font-medium tracking-normal text-muted">{` kg trend`}</span>
           </div>
         </div>
         <dl className="num grid grid-cols-[auto_auto] items-baseline gap-x-2.5 gap-y-0.5 pb-0.5 text-right text-[13px]">

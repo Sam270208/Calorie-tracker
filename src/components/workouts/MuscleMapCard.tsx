@@ -25,7 +25,7 @@ export async function MuscleMapCard({ days = 7, fade = false }: { days?: number;
     ) : (
       <span className="num text-muted">
         {sets(total!.load[k])}
-        <span className="ml-1 font-sans text-[12px] text-faint">sets</span>
+        <span className="font-sans text-[12px] text-faint">{` sets`}</span>
       </span>
     );
 

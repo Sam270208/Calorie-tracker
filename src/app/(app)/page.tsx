@@ -253,7 +253,7 @@ export default async function Dashboard() {
             color={RECOVERY}
             value={m?.sleepMinutes != null ? fmtSleep(m.sleepMinutes) : "–"}
             tone={sleepPart && sleepPart.score >= 85 ? "good" : "plain"}
-            sub={m?.hrv != null ? `HRV ${Math.round(m.hrv)} ms` : m?.sleepMinutes != null ? "Last night" : "No data yet"}
+            sub={m?.sleepMinutes == null ? "No data yet" : metrics.get(day)?.sleepMinutes != null ? "Last night" : "The night before"}
             href="/devices"
           />
         )}
@@ -292,7 +292,7 @@ export default async function Dashboard() {
                 <span className="min-w-0 flex-1">
                   <span className="num block truncate text-[15px] font-semibold">
                     {goalW.reached ? "Goal reached" : `${goalW.toGoKg.toFixed(1)} kg to go`}
-                    <span className="ml-1.5 font-sans text-[13px] font-normal text-muted">{goalW.reached ? `${goalW.goalKg.toFixed(1)} kg` : `to ${goalW.goalKg.toFixed(1)} kg`}</span>
+                    <span className="font-sans text-[13px] font-normal text-muted">{` ${goalW.reached ? `${goalW.goalKg.toFixed(1)} kg` : `to ${goalW.goalKg.toFixed(1)} kg`}`}</span>
                   </span>
                   <span className="num block truncate text-[12px] text-faint">
                     {goalW.reached
@@ -373,7 +373,7 @@ export default async function Dashboard() {
         )}
         {show("recovery") && (
           <div className="lg:col-span-12">
-            <SleepCard nights={nights} hrv={m?.hrv ?? null} restingHr={m?.restingHr ?? null} lastNight={metrics.get(day)?.sleepMinutes != null} />
+            <SleepCard nights={nights} lastNight={metrics.get(day)?.sleepMinutes != null} />
           </div>
         )}
       </div>

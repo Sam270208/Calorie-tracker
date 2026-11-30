@@ -221,7 +221,7 @@ function RecoveryCard({ data: promise, onNavigate }: { data: SidebarPromise; onN
     <Link href="/devices" onClick={onNavigate} className="mx-3 mb-3 block rounded-2xl bg-white/6 p-3.5 transition hover:bg-white/9">
       {data.recovery ? (
         <>
-          <div className="mb-2.5 text-[12px] font-semibold text-faint">Recovery · {data.recovery.when}</div>
+          <div className="mb-2.5 text-[12px] font-semibold text-faint">{`Recovery · ${data.recovery.when}`}</div>
           <div className="grid grid-cols-2 gap-2">
             <div>
               <div className="flex items-center gap-1.5 text-[12px] font-medium text-sleep">
@@ -492,9 +492,11 @@ export function AppShell({ data, initialCollapsed, children }: { data: SidebarPr
             )}
           </AnimatePresence>
 
+          {/* A shelf of page colour under the bar: content fades out before it reaches the bar, so nothing reads through it. */}
+          <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 z-30 h-[calc(7rem+env(safe-area-inset-bottom))] bg-linear-to-t from-ink from-45% via-ink/90 via-70% to-transparent lg:hidden" />
           <nav
             aria-label="Primary"
-            className="glass fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto grid h-16 max-w-md grid-cols-5 items-center rounded-full px-1.5 lg:hidden"
+            className="glass-solid fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto grid h-16 max-w-md grid-cols-5 items-center rounded-full px-1.5 lg:hidden"
           >
             {TABS_LEFT.map((t) => (
               <TabLink key={t.href} tab={t} active={!quick && isActive(pathname, t.href)} onClick={() => setQuick(false)} />
@@ -564,7 +566,7 @@ export function AppShell({ data, initialCollapsed, children }: { data: SidebarPr
       <main
         className={cx(
           "px-4 transition-[padding] duration-[280ms] ease-[var(--ease-drawer)] sm:px-6 lg:pb-12 lg:pr-8 lg:pt-10",
-          focus ? "pb-28 pt-4" : "pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))]",
+          focus ? "pb-28 pt-4" : "pb-[calc(8rem+env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))]",
           collapsed ? "lg:pl-[calc(76px+3rem)]" : "lg:pl-[calc(272px+3rem)]",
         )}
       >

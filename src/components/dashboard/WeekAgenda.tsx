@@ -28,7 +28,7 @@ export function WeekAgenda({ plan, week, open }: { plan: PlanState; week: string
         </h3>
         {live.length > 0 && (
           <span className="num text-[12px] font-medium text-faint">
-            {done} of {live.length} done
+            {`${done} of ${live.length} done`}
           </span>
         )}
       </div>
