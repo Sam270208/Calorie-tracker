@@ -37,6 +37,19 @@ export function FoodForm({ food, initialName = "", onSaved, onCancel }: { food?:
   const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement>) => setV({ ...v, [k]: e.target.value });
   const p = (s: string) => parseFloat(s.replace(",", ".")) || 0;
 
+  // Editing a saved food: its numbers are shown per 100 g, so switching to "per serving"
+  // converts them (and back), instead of relabelling them and saving them scaled wrongly.
+  // For a new food the switch only says what the typed numbers mean.
+  const changeBasis = (next: "100g" | "serving") => {
+    const g = p(v.servingGrams);
+    if (food && next !== basis && g > 0) {
+      const k = next === "serving" ? g / 100 : 100 / g;
+      const scale = (s: string, round: (n: number) => string) => (s.trim() === "" ? s : round(p(s) * k));
+      setV({ ...v, kj: scale(v.kj, (n) => String(Math.round(n))), protein: scale(v.protein, r1), carbs: scale(v.carbs, r1), fat: scale(v.fat, r1) });
+    }
+    setBasis(next);
+  };
+
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -47,7 +60,7 @@ export function FoodForm({ food, initialName = "", onSaved, onCancel }: { food?:
           name: v.name,
           basis,
           // Typed in kJ, stored in kcal. An untouched value keeps its exact stored kcal.
-          kcal: food && v.kj === initialKj ? food.kcal : kjToKcal(p(v.kj)),
+          kcal: food && basis === "100g" && v.kj === initialKj ? food.kcal : kjToKcal(p(v.kj)),
           protein: p(v.protein),
           carbs: p(v.carbs),
           fat: p(v.fat),
@@ -71,7 +84,7 @@ export function FoodForm({ food, initialName = "", onSaved, onCancel }: { food?:
         <Segmented
           label="Values basis"
           value={basis}
-          onChange={setBasis}
+          onChange={changeBasis}
           options={[
             { value: "100g", label: "per 100 g" },
             { value: "serving", label: "per serving" },
