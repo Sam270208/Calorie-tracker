@@ -8,10 +8,10 @@ export async function mockAnswer(kind: "meal" | "coach" | "program"): Promise<un
       isFood: true,
       title: "Chicken burrito bowl",
       items: [
-        { name: "Grilled chicken thigh", grams: 150, kcal: 270, protein: 37.5, carbs: 0, fat: 13, confidence: "high" },
-        { name: "White rice, cooked", grams: 180, kcal: 234, protein: 4.9, carbs: 50.4, fat: 0.5, confidence: "medium" },
-        { name: "Black beans", grams: 80, kcal: 104, protein: 6.9, carbs: 18.6, fat: 0.4, confidence: "medium" },
-        { name: "Guacamole", grams: 40, kcal: 64, protein: 0.8, carbs: 3.4, fat: 5.9, confidence: "low" },
+        { name: "Grilled chicken thigh", grams: 150, energyPer100g: 180, energyUnit: "kcal", proteinPer100g: 25, carbsPer100g: 0, fatPer100g: 8.7, alcoholPer100g: 0, confidence: "high" },
+        { name: "White rice, cooked", grams: 180, energyPer100g: 545, energyUnit: "kJ", proteinPer100g: 2.7, carbsPer100g: 28, fatPer100g: 0.3, alcoholPer100g: 0, confidence: "medium" },
+        { name: "Black beans", grams: 80, energyPer100g: 130, energyUnit: "kcal", proteinPer100g: 8.6, carbsPer100g: 23.3, fatPer100g: 0.5, alcoholPer100g: 0, confidence: "medium" },
+        { name: "Guacamole", grams: 40, energyPer100g: 160, energyUnit: "kcal", proteinPer100g: 2, carbsPer100g: 8.5, fatPer100g: 14.7, alcoholPer100g: 0, confidence: "low" },
       ],
       assumptions: "Portions judged against a standard 27 cm bowl. Assumed the chicken was cooked with about a teaspoon of oil.",
     };
