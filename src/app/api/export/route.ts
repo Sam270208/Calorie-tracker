@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { BACKUP_TABLES, BACKUP_VERSION } from "@/lib/backup";
 import { db } from "@/lib/db";
 import { today } from "@/lib/dates";
+import { kcalToKj } from "@/lib/energy";
 import { trendWeights } from "@/lib/nutrition";
 
 // Data export.
@@ -37,7 +38,7 @@ export async function GET(request: NextRequest) {
   if (format === "food") {
     const rows = await db.foodLogEntry.findMany({ orderBy: [{ date: "asc" }, { id: "asc" }] });
     return file(
-      csv([["date", "meal", "food", "grams", "kcal", "protein_g", "carbs_g", "fat_g"], ...rows.map((r) => [r.date, r.meal, r.name, r2(r.grams), r2(r.kcal), r2(r.protein), r2(r.carbs), r2(r.fat)])]),
+      csv([["date", "meal", "food", "grams", "kj", "protein_g", "carbs_g", "fat_g"], ...rows.map((r) => [r.date, r.meal, r.name, r2(r.grams), r2(kcalToKj(r.kcal)), r2(r.protein), r2(r.carbs), r2(r.fat)])]),
       `ember-food-log-${stamp}.csv`,
       "text/csv",
     );

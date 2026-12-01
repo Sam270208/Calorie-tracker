@@ -9,6 +9,7 @@ import { TrainingInsights } from "@/components/progress/TrainingInsights";
 import { Disclosure, Field, Input, PageHeader, SectionTitle, Stat, Tabs, cx, fmt } from "@/components/ui";
 import { db } from "@/lib/db";
 import { addDays, fmtDay, rangeDays } from "@/lib/dates";
+import { fmtKj, kcalToKj } from "@/lib/energy";
 import { MEASUREMENT_TYPES } from "@/lib/measurements";
 import { getNutritionState } from "@/lib/nutrition-data";
 import { logWeight } from "../food/actions";
@@ -218,10 +219,10 @@ async function NutritionTab() {
         </div>
         <div className="grid grid-cols-6 gap-x-3 gap-y-5 sm:grid-cols-5 sm:gap-x-4">
           <div className="col-span-3 sm:col-span-1">
-            <Stat label="Eaten" value={fmt(avg("kcal"))} unit="kcal" sub={`target ${fmt(s.targets.calories)}`} />
+            <Stat label="Eaten" value={fmtKj(avg("kcal"))} unit="kJ" sub={`target ${fmtKj(s.targets.calories)}`} />
           </div>
           <div className="col-span-3 sm:col-span-1">
-            <Stat label="Burned" value={fmt(s.tdee)} unit="kcal" sub={s.estimate.status === "live" ? "from your data" : "holding"} />
+            <Stat label="Burned" value={fmtKj(s.tdee)} unit="kJ" sub={s.estimate.status === "live" ? "from your data" : "holding"} />
           </div>
           {macros.map(([name, v, t, color]) => (
             <div key={name} className="col-span-2 sm:col-span-1">
@@ -232,12 +233,12 @@ async function NutritionTab() {
       </section>
       <section className="card p-4 sm:p-5">
         <div className="mb-3 flex items-center justify-between gap-3">
-          <h2 className={`${label} text-muted`}>Calories, last 30 days</h2>
+          <h2 className={`${label} text-muted`}>Kilojoules, last 30 days</h2>
           <span className="flex items-center gap-1.5 text-[12px] text-faint">
             <span aria-hidden className="h-px w-4 border-t border-dashed border-white/50" /> target
           </span>
         </div>
-        <Responsive>{(height) => <BarChart data={days.map((d) => ({ x: d, y: s.totals.get(d)?.kcal ?? 0 }))} unit=" kcal" refLine={s.targets.calories} height={height} />}</Responsive>
+        <Responsive>{(height) => <BarChart data={days.map((d) => ({ x: d, y: Math.round(kcalToKj(s.totals.get(d)?.kcal ?? 0)) }))} unit=" kJ" refLine={Math.round(kcalToKj(s.targets.calories))} height={height} />}</Responsive>
       </section>
     </div>
   );

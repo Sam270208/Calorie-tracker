@@ -3,7 +3,7 @@ import { Dumbbell, Flame, Footprints, Scale, UtensilsCrossed, Watch, type Lucide
 import { BarChart } from "@/components/charts";
 import { EmptyState, LinkButton, SectionTitle, fmt } from "@/components/ui";
 import { db } from "@/lib/db";
-import { kcalToKj } from "@/lib/energy";
+import { fmtKj, kcalToKj } from "@/lib/energy";
 import { addDays, fmtDay, rangeDays, relativeDay, today } from "@/lib/dates";
 import { getDayTotals } from "@/lib/nutrition-data";
 import { getDailyMetrics } from "@/lib/wearables/read";
@@ -50,9 +50,9 @@ export async function ActivityInsights() {
       const sets = s.exercises.reduce((n, e) => n + e._count.setLogs, 0);
       return { key: `s${s.id}`, date: s.date, order: 3, icon: Dumbbell, color: "var(--color-carbs)", title: s.name, detail: `${sets} sets${s.durationMin ? ` · ${s.durationMin} min` : ""}`, href: `/workouts/${s.id}` };
     }),
-    ...imported.map((w) => ({ key: `i${w.id}`, date: w.date, order: 2, icon: Watch, color: "var(--color-protein)", title: w.type, detail: `${Math.round(w.durationMinutes)} min${w.calories != null ? ` · ${Math.round(w.calories)} kcal` : ""}` })),
+    ...imported.map((w) => ({ key: `i${w.id}`, date: w.date, order: 2, icon: Watch, color: "var(--color-protein)", title: w.type, detail: `${Math.round(w.durationMinutes)} min${w.calories != null ? ` · ${fmtKj(w.calories)} kJ` : ""}` })),
     ...weights.map((w) => ({ key: `w${w.date}`, date: w.date, order: 1, icon: Scale, color: "var(--color-protein)", title: "Weighed in", detail: `${w.weightKg.toFixed(1)} kg`, href: "/progress" })),
-    ...[...food].filter(([, t]) => t.kcal > 0).map(([d, t]) => ({ key: `f${d}`, date: d, order: 0, icon: UtensilsCrossed, color: "var(--color-accent-soft)", title: "Food logged", detail: `${fmt(t.kcal)} kcal · ${fmt(t.protein)} g protein`, href: `/food?date=${d}` })),
+    ...[...food].filter(([, t]) => t.kcal > 0).map(([d, t]) => ({ key: `f${d}`, date: d, order: 0, icon: UtensilsCrossed, color: "var(--color-accent-soft)", title: "Food logged", detail: `${fmtKj(t.kcal)} kJ · ${fmt(t.protein)} g protein`, href: `/food?date=${d}` })),
   ]
     .sort((a, b) => b.date.localeCompare(a.date) || b.order - a.order)
     .slice(0, 10);

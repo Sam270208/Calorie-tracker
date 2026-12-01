@@ -9,7 +9,7 @@ export const MealEstimate = z.object({
     z.object({
       name: z.string().describe("Plain food name, specific enough to log, e.g. 'Grilled chicken thigh'"),
       grams: z.number().describe("Estimated edible weight in grams (millilitres for drinks)"),
-      kcal: z.number().describe("Calories for that amount"),
+      kcal: z.number().describe("Energy in kcal (kilocalories) for that amount. The app converts it to kJ for display."),
       protein: z.number().describe("Protein in grams for that amount"),
       carbs: z.number().describe("Carbohydrate in grams for that amount"),
       fat: z.number().describe("Fat in grams for that amount"),
@@ -26,7 +26,8 @@ You are given a photo of a meal, a short text description, or both. Identify eac
 
 How to estimate well:
 - Use visible scale cues (plate and bowl size, cutlery, hands, packaging) to judge portions. A standard dinner plate is about 27 cm across.
-- Read any visible packaging, labels or menu text and use the stated values when they are legible.
+- Read any visible packaging, labels or menu text and use the stated values when they are legible. Australian labels give energy in kJ: divide by 4.184 for the kcal field.
+- The person reads energy in kilojoules. If the assumptions mention an energy number, write it in kJ, never kcal or calories.
 - Count cooking fats, dressings and sauces that are clearly present. Do not invent hidden ingredients you cannot see or infer.
 - Split a mixed dish into its main components when that makes the estimate more accurate (for example rice, chicken and sauce), but keep it to at most 8 items.
 - Values must be internally consistent: calories should be close to 4 x protein + 4 x carbs + 9 x fat (alcohol aside).

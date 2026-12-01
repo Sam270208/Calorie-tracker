@@ -1,6 +1,7 @@
 // Pure nutrition maths: trend weight, adaptive expenditure, weekly targets.
 // No database access in this file so every rule is easy to read and test.
 import { addDays, diffDays } from "./dates";
+import { kcalToKj } from "./energy";
 
 export const KCAL_PER_KG = 7700; // approx. energy in 1 kg of body weight
 export const TDEE_WINDOW_DAYS = 14;
@@ -197,7 +198,7 @@ export function checkInCalories(args: {
   return {
     calories,
     delta: calories - currentCalories,
-    headline: delta < 0 ? `Calories come down by ${size} kcal` : `Calories go up by ${size} kcal`,
+    headline: `Energy ${delta < 0 ? "comes down" : "goes up"} by ${(Math.round(kcalToKj(size) / 10) * 10).toLocaleString("en-AU")} kJ`,
     detail:
       rates +
       (delta < 0

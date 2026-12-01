@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { Area, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Scatter, Tooltip, XAxis, YAxis, useActiveTooltipLabel, useIsTooltipActive } from "recharts";
-import { cx, fmt } from "@/components/ui";
+import { cx } from "@/components/ui";
+import { fmtKj } from "@/lib/energy";
 
 export type TrendPoint = { date: string; weight: number | null; trend: number | null; burn: number | null };
 
@@ -69,7 +70,7 @@ export function TrendChart({ points, height = 170, goalKg }: { points: TrendPoin
               <dt className="font-sans text-[12px]" style={{ color: BURN }}>
                 Burned
               </dt>
-              <dd className="font-semibold">{burnShown != null ? `${fmt(burnShown)} kcal` : "–"}</dd>
+              <dd className="font-semibold">{burnShown != null ? `${fmtKj(burnShown)} kJ` : "–"}</dd>
             </>
           )}
         </dl>

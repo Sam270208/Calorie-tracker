@@ -4,6 +4,7 @@ import { BarChart, LineChart } from "@/components/charts";
 import { ManualMetrics } from "@/components/wearables/ManualMetrics";
 import { Badge, Disclosure, Figure, PageHeader, Ring, SectionTitle } from "@/components/ui";
 import { db } from "@/lib/db";
+import { fmtKj } from "@/lib/energy";
 import { TZ, addDays, fmtDay, isDay, rangeDays, relativeDay, today } from "@/lib/dates";
 import { METRIC_INFO, fmtSleep, getDailyMetrics } from "@/lib/wearables/read";
 import { readiness } from "@/lib/wearables/readiness";
@@ -238,7 +239,7 @@ export default async function DevicesPage({ searchParams }: { searchParams: Prom
                 <li key={w.id} className="flex min-h-12 items-center justify-between gap-3">
                   <span className="min-w-0 truncate text-[15px] font-semibold">{w.type}</span>
                   <span className="num shrink-0 whitespace-nowrap text-[13px] text-faint">
-                    {fmtDay(w.date, { weekday: "short", day: "numeric" })} · {Math.round(w.durationMinutes)} min{w.calories != null && ` · ${Math.round(w.calories)} kcal`}
+                    {fmtDay(w.date, { weekday: "short", day: "numeric" })} · {Math.round(w.durationMinutes)} min{w.calories != null && ` · ${fmtKj(w.calories)} kJ`}
                   </span>
                 </li>
               ))}

@@ -17,6 +17,7 @@ import { Figure, PageHeader, Ring, SectionTitle, Tile, fmt } from "@/components/
 import { hasAI } from "@/lib/ai/client";
 import { db } from "@/lib/db";
 import { addDays, fmtDay, nowTime, rangeDays, today, weekStart } from "@/lib/dates";
+import { fmtKj, kcalToKj } from "@/lib/energy";
 import { goalProgress } from "@/lib/goal";
 import { estimateTdee, trendOn } from "@/lib/nutrition";
 import { getNutritionState } from "@/lib/nutrition-data";
@@ -224,12 +225,12 @@ export default async function Dashboard() {
         )}
         <StatCard
           index={1}
-          label="Calories"
+          label="Energy"
           icon={<Flame size={14} aria-hidden />}
           color={NUTRITION}
-          value={fmt(s.todayTotals.kcal)}
+          value={fmtKj(s.todayTotals.kcal)}
           tone="accent"
-          sub={`of ${fmt(s.targets.calories)} kcal`}
+          sub={`of ${fmtKj(s.targets.calories)} kJ`}
           href="/food"
         />
         {show("weight") && (
@@ -259,7 +260,7 @@ export default async function Dashboard() {
         )}
       </div>
 
-      {/* Today: calories and macros, then readiness and what to do about it. */}
+      {/* Today: energy and macros, then readiness and what to do about it. */}
       <div className="mt-3 grid grid-cols-1 gap-3 sm:mt-4 sm:gap-4 lg:grid-cols-12">
         <div className={show("readiness") ? "lg:col-span-7" : "lg:col-span-12"}>
           <TodayCard eaten={s.todayTotals} targets={s.targets} date={day} aiEnabled={hasAI()} quick={quickFoods} />
@@ -325,7 +326,7 @@ export default async function Dashboard() {
             className="lg:col-span-4"
             sub={live ? "From your own data" : s.tdeeSource === "last" ? "Last estimate" : "Starting estimate"}
           >
-            <Figure value={fmt(s.tdee)} unit="kcal" />
+            <Figure value={fmtKj(s.tdee)} unit="kJ" />
           </Tile>
         )}
 
@@ -338,7 +339,7 @@ export default async function Dashboard() {
             className="lg:col-span-4"
             sub={avg7 != null ? "7-day average" : "Log a few days of food"}
           >
-            <Figure value={avg7 != null ? signed(Math.round(avg7 - s.tdee)) : "–"} unit={avg7 != null ? "kcal" : undefined} />
+            <Figure value={avg7 != null ? signed(Math.round(kcalToKj(avg7 - s.tdee))) : "–"} unit={avg7 != null ? "kJ" : undefined} />
           </Tile>
         )}
       </div>

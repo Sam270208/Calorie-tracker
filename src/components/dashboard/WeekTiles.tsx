@@ -1,5 +1,6 @@
 import { Flame, Scale } from "lucide-react";
-import { Ring, cx, fmt } from "@/components/ui";
+import { Ring, cx } from "@/components/ui";
+import { fmtKj } from "@/lib/energy";
 
 export type WeekDay = { date: string; letter: string; isToday: boolean; future: boolean };
 
@@ -24,7 +25,7 @@ function BarTile({
   values: (number | null)[];
   min: number;
   max: number;
-  /** Optional reference value drawn as a dashed line (e.g. the calorie target). */
+  /** Optional reference value drawn as a dashed line (e.g. the energy target). */
   line?: number;
   latest: string;
 }) {
@@ -94,7 +95,7 @@ export function WeekBars({ days, weights, kcals, target }: { days: WeekDay[]; we
         min={0}
         max={Math.max(target * 1.1, ...k, 1)}
         line={target}
-        latest={avgK != null ? `${fmt(avgK)} kcal avg` : "No data yet"}
+        latest={avgK != null ? `${fmtKj(avgK)} kJ avg` : "No data yet"}
       />
     </div>
   );

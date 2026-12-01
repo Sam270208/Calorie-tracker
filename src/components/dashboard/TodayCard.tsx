@@ -5,6 +5,7 @@ import { useState, useSyncExternalStore, useTransition } from "react";
 import { Check, Flame, Plus } from "lucide-react";
 import { logItems } from "@/app/(app)/food/actions";
 import { nowTime } from "@/lib/dates";
+import { fmtKj } from "@/lib/energy";
 import { Segmented } from "@/components/client";
 import { Bar, Ring, btn, fmt } from "@/components/ui";
 import { SnapMeal } from "@/components/food/SnapMeal";
@@ -19,7 +20,7 @@ const subscribe = (cb: () => void) => {
 };
 const read = (): Mode => (typeof localStorage !== "undefined" && localStorage.getItem(KEY) === "remaining" ? "remaining" : "eaten");
 
-/** Today's calories and macros, switchable between "eaten so far" and "remaining". */
+/** Today's energy (shown in kJ) and macros, switchable between "eaten so far" and "remaining". */
 export type QuickFood = { foodId: number; name: string; grams: number; kcal: number };
 
 /** Which meal a tap belongs to, by the clock. */
@@ -50,7 +51,7 @@ export function TodayCard({ eaten, targets, date, aiEnabled, quick = [] }: { eat
     <section className="card-hero flex h-full flex-col p-4 sm:p-5">
       <div className="mb-4 flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-1.5 text-[13px] font-semibold text-accent-soft">
-          <Flame size={15} aria-hidden /> Calories
+          <Flame size={15} aria-hidden /> Energy
         </h2>
         <Segmented
           label="Show"
@@ -67,22 +68,22 @@ export function TodayCard({ eaten, targets, date, aiEnabled, quick = [] }: { eat
         <div className="flex items-center gap-4">
           <Ring value={eaten.kcal} max={targets.calories} size={132} stroke={13}>
             <div>
-              <div className="num text-[34px] font-semibold leading-none">{fmt(Math.abs(kcal))}</div>
-              <div className="mt-1.5 text-[12px] font-medium text-muted">{mode === "eaten" ? "kcal eaten" : over ? "kcal over" : "kcal left"}</div>
+              <div className="num text-[34px] font-semibold leading-none">{fmtKj(Math.abs(kcal))}</div>
+              <div className="mt-1.5 text-[12px] font-medium text-muted">{mode === "eaten" ? "kJ eaten" : over ? "kJ over" : "kJ left"}</div>
             </div>
           </Ring>
           <dl className="num min-w-0 flex-1 space-y-2 sm:hidden">
             {(
               [
-                ["Target", fmt(targets.calories)],
-                [mode === "eaten" ? "Left" : "Eaten", fmt(mode === "eaten" ? Math.max(0, targets.calories - eaten.kcal) : eaten.kcal)],
+                ["Target", fmtKj(targets.calories)],
+                [mode === "eaten" ? "Left" : "Eaten", fmtKj(mode === "eaten" ? Math.max(0, targets.calories - eaten.kcal) : eaten.kcal)],
               ] as const
             ).map(([k, v]) => (
               <div key={k}>
                 <dt className="font-sans text-[12px] text-faint">{k}</dt>
                 <dd className="text-[20px] font-semibold leading-tight">
                   {v}
-                  <span className="font-sans text-[12px] font-medium tracking-normal text-muted">{` kcal`}</span>
+                  <span className="font-sans text-[12px] font-medium tracking-normal text-muted">{` kJ`}</span>
                 </dd>
               </div>
             ))}
@@ -128,7 +129,7 @@ export function TodayCard({ eaten, targets, date, aiEnabled, quick = [] }: { eat
             >
               <span className={added === f.foodId ? "text-carbs" : "text-accent-soft"}>{added === f.foodId ? <Check size={15} strokeWidth={3} aria-hidden /> : <Plus size={15} strokeWidth={2.6} aria-hidden />}</span>
               {f.name}
-              <span className="num text-faint">{fmt(f.kcal)}</span>
+              <span className="num text-faint">{fmtKj(f.kcal)}</span>
             </button>
           ))}
         </div>
