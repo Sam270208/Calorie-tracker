@@ -2,6 +2,7 @@ import { FOOD_TABS } from "@/components/food/tabs";
 import { Submit } from "@/components/client";
 import { Card, EmptyState, Tabs, fmt } from "@/components/ui";
 import { db } from "@/lib/db";
+import { fmtKj } from "@/lib/energy";
 import { deleteRecipe } from "../actions";
 
 export const metadata = { title: "Recipes" };
@@ -33,7 +34,7 @@ export default async function RecipesPage() {
                 }
               >
                 <p className="num text-[13px] text-muted">
-                  {fmt(t.kcal)} kcal · P {fmt(t.protein)} · C {fmt(t.carbs)} · F {fmt(t.fat)}
+                  {fmtKj(t.kcal)} kJ · P {fmt(t.protein)} · C {fmt(t.carbs)} · F {fmt(t.fat)}
                 </p>
                 <ul className="mt-3 divide-y divide-white/7 text-[15px]">
                   {r.items.map((i) => (

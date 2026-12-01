@@ -5,8 +5,9 @@ import { Camera, ImagePlus, Sparkles, X } from "lucide-react";
 import { analyseMeal, logEstimate } from "@/app/(app)/food/ai-actions";
 import { Segmented, Sheet } from "@/components/client";
 import { Button, Textarea, cx, fmt } from "@/components/ui";
+import { kcalToKj, kjToKcal } from "@/lib/energy";
 
-type Item = { name: string; grams: string; kcal: string; protein: string; carbs: string; fat: string; confidence: string };
+type Item = { name: string; grams: string; kj: string; protein: string; carbs: string; fat: string; confidence: string };
 type Stage = "capture" | "thinking" | "review";
 
 const MEALS = [
@@ -18,6 +19,7 @@ const MEALS = [
 
 const num = (s: string) => parseFloat(s.replace(",", ".")) || 0;
 const r1 = (n: number) => String(Math.round(n * 10) / 10);
+const r0 = (n: number) => String(Math.round(n));
 
 /** Shrink a photo in the browser so uploads are quick and well under the request limit. */
 async function shrink(file: File, max = 1568): Promise<string> {
@@ -72,7 +74,7 @@ export function SnapMeal({ date, enabled, variant = "pill" }: { date: string; en
         return;
       }
       const { estimate } = res.data;
-      setItems(estimate.items.map((i) => ({ name: i.name, grams: r1(i.grams), kcal: r1(i.kcal), protein: r1(i.protein), carbs: r1(i.carbs), fat: r1(i.fat), confidence: i.confidence })));
+      setItems(estimate.items.map((i) => ({ name: i.name, grams: r1(i.grams), kj: r0(kcalToKj(i.kcal)), protein: r1(i.protein), carbs: r1(i.carbs), fat: r1(i.fat), confidence: i.confidence })));
       setTitle(estimate.title);
       setAssumptions(estimate.assumptions);
       setMeal(res.data.meal);
@@ -92,7 +94,7 @@ export function SnapMeal({ date, enabled, variant = "pill" }: { date: string; en
     }
   };
 
-  const total = items.reduce((a, i) => ({ kcal: a.kcal + num(i.kcal), protein: a.protein + num(i.protein), carbs: a.carbs + num(i.carbs), fat: a.fat + num(i.fat) }), { kcal: 0, protein: 0, carbs: 0, fat: 0 });
+  const total = items.reduce((a, i) => ({ kj: a.kj + num(i.kj), protein: a.protein + num(i.protein), carbs: a.carbs + num(i.carbs), fat: a.fat + num(i.fat) }), { kj: 0, protein: 0, carbs: 0, fat: 0 });
   const update = (idx: number, patch: Partial<Item>) => setItems((list) => list.map((it, j) => (j === idx ? { ...it, ...patch } : it)));
   // Changing the weight scales the macros with it, so fixing a portion is one edit.
   const setGrams = (idx: number, value: string) =>
@@ -100,7 +102,7 @@ export function SnapMeal({ date, enabled, variant = "pill" }: { date: string; en
       list.map((it, j) => {
         if (j !== idx) return it;
         const k = num(it.grams) > 0 && num(value) > 0 ? num(value) / num(it.grams) : 1;
-        return { ...it, grams: value, kcal: r1(num(it.kcal) * k), protein: r1(num(it.protein) * k), carbs: r1(num(it.carbs) * k), fat: r1(num(it.fat) * k) };
+        return { ...it, grams: value, kj: r0(num(it.kj) * k), protein: r1(num(it.protein) * k), carbs: r1(num(it.carbs) * k), fat: r1(num(it.fat) * k) };
       }),
     );
 
@@ -182,8 +184,8 @@ export function SnapMeal({ date, enabled, variant = "pill" }: { date: string; en
               )}
               <div className="min-w-0">
                 <div className="num text-[28px] font-semibold leading-none">
-                  {fmt(total.kcal)}
-                  <span className="font-sans text-[13px] font-medium text-muted">{` kcal`}</span>
+                  {fmt(total.kj)}
+                  <span className="font-sans text-[13px] font-medium text-muted">{` kJ`}</span>
                 </div>
                 <div className="num mt-1.5 text-[13px] text-muted">
                   <span className="text-protein">P {fmt(total.protein)}</span> · <span className="text-carbs">C {fmt(total.carbs)}</span> · <span className="text-fat">F {fmt(total.fat)}</span>
@@ -205,7 +207,7 @@ export function SnapMeal({ date, enabled, variant = "pill" }: { date: string; en
                     {(
                       [
                         ["grams", "g"],
-                        ["kcal", "kcal"],
+                        ["kj", "kJ"],
                         ["protein", "P"],
                         ["carbs", "C"],
                         ["fat", "F"],
@@ -259,7 +261,7 @@ export function SnapMeal({ date, enabled, variant = "pill" }: { date: string; en
                         meal,
                         time,
                         source: image ? "photo" : "text",
-                        items: items.map((i) => ({ name: i.name, grams: num(i.grams), kcal: num(i.kcal), protein: num(i.protein), carbs: num(i.carbs), fat: num(i.fat) })),
+                        items: items.map((i) => ({ name: i.name, grams: num(i.grams), kcal: kjToKcal(num(i.kj)), protein: num(i.protein), carbs: num(i.carbs), fat: num(i.fat) })),
                       });
                       close();
                     } catch {
@@ -268,7 +270,7 @@ export function SnapMeal({ date, enabled, variant = "pill" }: { date: string; en
                   })
                 }
               >
-                {pending ? "Logging…" : `Log ${fmt(total.kcal)} kcal`}
+                {pending ? "Logging…" : `Log ${fmt(total.kj)} kJ`}
               </Button>
             </div>
           </div>

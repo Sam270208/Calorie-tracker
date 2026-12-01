@@ -17,7 +17,7 @@ export default async function SettingsPage() {
   const plates = Array.isArray(s.plates) ? (s.plates as number[]).join(", ") : "";
   return (
     <>
-      <PageHeader title="Settings" subtitle={s.onboarded ? undefined : "Start here: your details set your first calorie and macro targets."} />
+      <PageHeader title="Settings" subtitle={s.onboarded ? undefined : "Start here: your details set your first energy (kJ) and macro targets."} />
       {/* Each group is one row that opens in place, so the screen reads as a short list. */}
       <div className="grid items-start gap-3 sm:gap-4 lg:grid-cols-2">
         <Disclosure
@@ -87,7 +87,7 @@ export default async function SettingsPage() {
             {s.onboarded && (
               <label className="col-span-2 flex min-h-11 items-center gap-3 text-[15px]">
                 <input type="checkbox" name="recalculate" className="h-5 w-5" />
-                Recalculate my calorie and macro targets now
+                Recalculate my energy and macro targets now
               </label>
             )}
             <div className="col-span-2">

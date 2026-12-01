@@ -7,6 +7,7 @@ import { copyEntries, deleteEntry, logItems, logRecipe, saveMealAsRecipe, update
 import { Segmented, Sheet } from "@/components/client";
 import { Bar, Button, Input, Ring, cx, fmt } from "@/components/ui";
 import { addDays, relativeDay } from "@/lib/dates";
+import { fmtKj } from "@/lib/energy";
 import type { Targets } from "@/lib/nutrition";
 import { FoodForm, type FoodRow } from "./FoodForm";
 import { WeightInput } from "./WeightInput";
@@ -117,11 +118,11 @@ export function FoodLog({
           <Ring value={total.kcal} max={targets.calories} size={68} stroke={8} />
           <div className="min-w-0 flex-1">
             <div className="num text-[34px] font-semibold leading-none">
-              {fmt(total.kcal)}
-              <span className="font-sans text-[13px] font-medium tracking-normal text-muted">{` of ${fmt(targets.calories)} kcal`}</span>
+              {fmtKj(total.kcal)}
+              <span className="font-sans text-[13px] font-medium tracking-normal text-muted">{` of ${fmtKj(targets.calories)} kJ`}</span>
             </div>
             <div className="num mt-1.5 text-[13px] text-muted">
-              {`${fmt(Math.abs(left))} kcal ${left < 0 ? "over target" : "left"}`}
+              {`${fmtKj(Math.abs(left))} kJ ${left < 0 ? "over target" : "left"}`}
             </div>
           </div>
         </div>
@@ -158,8 +159,8 @@ export function FoodLog({
               <h2 className="min-w-0 flex-1 truncate text-[17px] font-semibold tracking-[-0.01em]">{meal.label}</h2>
               {rows.length > 0 && (
                 <span className="num mr-1 text-[17px] font-semibold">
-                  {fmt(t.kcal)}
-                  <span className="font-sans text-[12px] font-normal tracking-normal text-faint">{` kcal`}</span>
+                  {fmtKj(t.kcal)}
+                  <span className="font-sans text-[12px] font-normal tracking-normal text-faint">{` kJ`}</span>
                 </span>
               )}
               <button onClick={() => setMenuMeal(meal.id)} aria-label={`${meal.label} options`} className="grid h-11 w-9 place-items-center rounded-full text-faint transition hover:bg-white/8 hover:text-fg">
@@ -184,7 +185,7 @@ export function FoodLog({
                           {fmt(e.grams)} g{e.eatenAt ? ` · ${e.eatenAt}` : ""}
                           {e.source !== "manual" ? " · est." : ""}
                         </span>
-                        <span className="num shrink-0 text-[15px] text-muted">{fmt(e.kcal)}</span>
+                        <span className="num shrink-0 text-[15px] text-muted">{fmtKj(e.kcal)}</span>
                       </button>
                     </li>
                   ))}
@@ -278,7 +279,7 @@ function EditEntry({ entry, onClose }: { entry: Entry; onClose: () => void }) {
           <span className="text-muted">g</span>
         </div>
         <p className="text-sm tabular-nums text-muted">
-          {fmt(entry.kcal * k)} kcal · P {fmt(entry.protein * k)} · C {fmt(entry.carbs * k)} · F {fmt(entry.fat * k)}
+          {fmtKj(entry.kcal * k)} kJ · P {fmt(entry.protein * k)} · C {fmt(entry.carbs * k)} · F {fmt(entry.fat * k)}
         </p>
         <div className="flex gap-2">
           <Button type="submit" variant="primary" disabled={pending} className="flex-1">
@@ -450,7 +451,7 @@ function Plate({
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[15px]">{f.name}</span>
                         <span className="block text-xs tabular-nums text-faint">
-                          {fmt(f.kcal)} kcal · P {fmt(f.protein)} · C {fmt(f.carbs)} · F {fmt(f.fat)} per 100 g
+                          {fmtKj(f.kcal)} kJ · P {fmt(f.protein)} · C {fmt(f.carbs)} · F {fmt(f.fat)} per 100 g
                         </span>
                       </span>
                       <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-accent/15 text-accent-soft"><Plus size={16} strokeWidth={2.6} aria-hidden /></span>
@@ -477,7 +478,7 @@ function Plate({
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm">{r.name}</span>
                   <span className="block text-xs tabular-nums text-faint">
-                    {r.items.length} foods · {fmt(r.kcal)} kcal
+                    {r.items.length} foods · {fmtKj(r.kcal)} kJ
                   </span>
                 </span>
                 <Button
@@ -536,7 +537,7 @@ function Plate({
                   <li key={i.foodId} className="flex items-center gap-2">
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm">{f.name}</span>
-                      <span className="block text-xs tabular-nums text-faint">{fmt((f.kcal * gramsOf(i)) / 100)} kcal</span>
+                      <span className="block text-xs tabular-nums text-faint">{fmtKj((f.kcal * gramsOf(i)) / 100)} kJ</span>
                     </span>
                     <Input inputMode="decimal" value={i.amount} onChange={(e) => update({ amount: e.target.value })} onFocus={(e) => e.target.select()} className="!h-10 !w-20 !bg-white/8 text-right tabular-nums" aria-label={`Amount of ${f.name}`} />
                     {f.servingGrams ? (
@@ -576,7 +577,7 @@ function Plate({
               })
             }
           >
-            {plate.length === 0 ? "Tap foods to build your plate" : pending ? "Logging…" : `Log ${plate.length} ${plate.length === 1 ? "item" : "items"} · ${fmt(plateKcal)} kcal`}
+            {plate.length === 0 ? "Tap foods to build your plate" : pending ? "Logging…" : `Log ${plate.length} ${plate.length === 1 ? "item" : "items"} · ${fmtKj(plateKcal)} kJ`}
           </Button>
         )}
       </div>

@@ -1,6 +1,7 @@
 import { Submit } from "@/components/client";
 import { Badge, Card, LinkButton, PageHeader, btn, fmt } from "@/components/ui";
 import { addDays, fmtDay } from "@/lib/dates";
+import { fmtKj, kcalToKj } from "@/lib/energy";
 import { checkInCalories, macroTargets, partlyLoggedDays } from "@/lib/nutrition";
 import { getNutritionState } from "@/lib/nutrition-data";
 import { acceptTargets, saveExclusions } from "../actions";
@@ -30,9 +31,9 @@ export default async function CheckInPage({ searchParams }: { searchParams: Prom
                       <input type="checkbox" name="exclude" value={d} defaultChecked={Boolean(flag) || s.excluded.has(d)} disabled={kcal === 0} className="h-5 w-5 shrink-0" />
                       <span className="flex-1">
                         <span className="block text-[15px]">{fmtDay(d, { weekday: "long", day: "numeric", month: "short" })}</span>
-                        {flag && <span className="block text-xs text-accent-soft">Looks partly logged (your typical day is about {fmt(flag.typical)} kcal)</span>}
+                        {flag && <span className="block text-xs text-accent-soft">Looks partly logged (your typical day is about {fmtKj(flag.typical)} kJ)</span>}
                       </span>
-                      <span className="num text-[15px] text-muted">{kcal > 0 ? `${fmt(kcal)} kcal` : "Not logged"}</span>
+                      <span className="num text-[15px] text-muted">{kcal > 0 ? `${fmtKj(kcal)} kJ` : "Not logged"}</span>
                     </label>
                   </li>
                 );
@@ -53,7 +54,8 @@ export default async function CheckInPage({ searchParams }: { searchParams: Prom
   const proposal = checkInCalories({ currentCalories: s.targets.calories, actual: s.rate, goal: s.goalRate });
   const next = macroTargets(proposal.calories, s.currentWeight, s.settings.proteinPerKg);
   const rows = [
-    ["Calories", s.targets.calories, next.calories, "kcal"],
+    // Targets are kept in kcal; shown in kJ.
+    ["Energy", Math.round(kcalToKj(s.targets.calories)), Math.round(kcalToKj(next.calories)), "kJ"],
     ["Protein", s.targets.protein, next.protein, "g"],
     ["Carbs", s.targets.carbs, next.carbs, "g"],
     ["Fat", s.targets.fat, next.fat, "g"],
@@ -93,8 +95,8 @@ export default async function CheckInPage({ searchParams }: { searchParams: Prom
           </tbody>
         </table>
         <p className="mt-4 text-xs text-faint">
-          Estimated expenditure: {fmt(s.tdee)} kcal/day ({s.estimate.status === "live" ? "from your data" : "holding"}). Protein is {s.settings.proteinPerKg} g per kg of your trend weight (
-          {s.currentWeight.toFixed(1)} kg), fat is about 25% of calories and carbs take the rest.
+          Estimated expenditure: {fmtKj(s.tdee)} kJ/day ({s.estimate.status === "live" ? "from your data" : "holding"}). Protein is {s.settings.proteinPerKg} g per kg of your trend weight (
+          {s.currentWeight.toFixed(1)} kg), fat is about 25% of energy and carbs take the rest.
         </p>
       </Card>
       <form action={acceptTargets} className="mt-4 flex flex-wrap justify-end gap-2">

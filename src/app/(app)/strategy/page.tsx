@@ -1,6 +1,7 @@
 import { CalendarClock, Flame, Scale, Target } from "lucide-react";
-import { Badge, Bar, Disclosure, Figure, LinkButton, PageHeader, SectionTitle, Tile, fmt } from "@/components/ui";
+import { Badge, Bar, Disclosure, Figure, LinkButton, PageHeader, SectionTitle, Tile } from "@/components/ui";
 import { db } from "@/lib/db";
+import { fmtKj, kcalTextToKj } from "@/lib/energy";
 import { diffDays, fmtDay, toDay } from "@/lib/dates";
 import { getNutritionState } from "@/lib/nutrition-data";
 
@@ -52,8 +53,8 @@ export default async function StrategyPage() {
           <Badge>{s.target ? `Since ${fmtDay(s.target.weekStart, { day: "numeric", month: "short" })}` : "Starting estimate"}</Badge>
         </div>
         <div className="num text-[44px] font-semibold leading-none">
-          {fmt(targets.calories)}
-          <span className="font-sans text-[15px] font-medium tracking-normal text-muted">{` kcal`}</span>
+          {fmtKj(targets.calories)}
+          <span className="font-sans text-[15px] font-medium tracking-normal text-muted">{` kJ`}</span>
         </div>
         <div className="mt-5 grid grid-cols-3 gap-4">
           {(
@@ -72,7 +73,7 @@ export default async function StrategyPage() {
                 <span className="font-sans text-[13px] font-medium tracking-normal text-muted">{` g`}</span>
               </div>
               <Bar value={kcal} max={targets.calories} color={color} />
-              <div className="num mt-1.5 text-[12px] text-muted">{Math.round((kcal / targets.calories) * 100)}% of calories</div>
+              <div className="num mt-1.5 text-[12px] text-muted">{Math.round((kcal / targets.calories) * 100)}% of energy</div>
             </div>
           ))}
         </div>
@@ -99,7 +100,7 @@ export default async function StrategyPage() {
           color="var(--color-accent-soft)"
           sub={live ? "Live, from your data" : s.tdeeSource === "last" ? "Holding your last estimate" : "Formula starting point"}
         >
-          <Figure value={fmt(s.tdee)} unit="kcal" />
+          <Figure value={fmtKj(s.tdee)} unit="kJ" />
         </Tile>
         <Tile
           label="Next check-in"
@@ -117,9 +118,9 @@ export default async function StrategyPage() {
           <div className="grid grid-cols-3 gap-4">
             {(
               [
-                ["Eaten per day", fmt(estimate.avgIntake), "kcal"],
+                ["Eaten per day", fmtKj(estimate.avgIntake), "kJ"],
                 ["Trend change", fmtRate(estimate.trendChangeKg), "kg"],
-                ["Burned per day", fmt(s.tdee), "kcal"],
+                ["Burned per day", fmtKj(s.tdee), "kJ"],
               ] as const
             ).map(([label, value, unit]) => (
               <div key={label} className="min-w-0">
@@ -137,8 +138,8 @@ export default async function StrategyPage() {
           </p>
         )}
         <p className="mt-4 border-t border-line pt-3.5 text-[13px] leading-relaxed text-muted">
-          Over the last 14 days: average calories eaten, plus 7,700 kcal for every kilogram your trend weight dropped, divided by the days. It gets more accurate after 2 to 3 weeks
-          of consistent logging. Protein is {settings.proteinPerKg} g per kg, fat about 25% of calories, carbs the remainder.
+          Over the last 14 days: average kilojoules eaten, plus about 32,200 kJ for every kilogram your trend weight dropped, divided by the days. It gets more accurate after 2 to 3 weeks
+          of consistent logging. Protein is {settings.proteinPerKg} g per kg, fat about 25% of energy, carbs the remainder.
         </p>
       </Disclosure>
 
@@ -150,10 +151,10 @@ export default async function StrategyPage() {
               <li key={h.id} className="flex min-h-12 items-center justify-between gap-4 py-2">
                 <div className="min-w-0">
                   <div className="text-[15px]">{fmtDay(toDay(h.createdAt), { day: "numeric", month: "short", year: "numeric" })}</div>
-                  {h.note && <div className="truncate text-[12px] text-faint">{h.note}</div>}
+                  {h.note && <div className="truncate text-[12px] text-faint">{kcalTextToKj(h.note)}</div>}
                 </div>
                 <div className="shrink-0 text-right">
-                  <div className="num text-[15px] font-semibold">{fmt(h.calories)} kcal</div>
+                  <div className="num text-[15px] font-semibold">{fmtKj(h.calories)} kJ</div>
                   <div className="num text-[12px] text-faint">
                     P {h.protein} · C {h.carbs} · F {h.fat}
                   </div>

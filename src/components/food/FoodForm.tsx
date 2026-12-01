@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { saveFood } from "@/app/(app)/food/actions";
 import { Segmented } from "@/components/client";
 import { Button, Field, Input } from "@/components/ui";
+import { kcalToKj, kjToKcal } from "@/lib/energy";
 
 export type FoodRow = {
   id: number;
@@ -21,9 +22,10 @@ const r1 = (n: number) => String(Math.round(n * 10) / 10);
 /** Add or edit one of my foods. Numbers can be typed per 100 g or per serving. */
 export function FoodForm({ food, initialName = "", onSaved, onCancel }: { food?: FoodRow; initialName?: string; onSaved?: (f: FoodRow) => void; onCancel?: () => void }) {
   const [basis, setBasis] = useState<"100g" | "serving">("100g");
+  const initialKj = food ? String(Math.round(kcalToKj(food.kcal))) : "";
   const [v, setV] = useState({
     name: food?.name ?? initialName,
-    kcal: food ? r1(food.kcal) : "",
+    kj: initialKj,
     protein: food ? r1(food.protein) : "",
     carbs: food ? r1(food.carbs) : "",
     fat: food ? r1(food.fat) : "",
@@ -44,7 +46,8 @@ export function FoodForm({ food, initialName = "", onSaved, onCancel }: { food?:
           id: food?.id,
           name: v.name,
           basis,
-          kcal: p(v.kcal),
+          // Typed in kJ, stored in kcal. An untouched value keeps its exact stored kcal.
+          kcal: food && v.kj === initialKj ? food.kcal : kjToKcal(p(v.kj)),
           protein: p(v.protein),
           carbs: p(v.carbs),
           fat: p(v.fat),
@@ -84,8 +87,8 @@ export function FoodForm({ food, initialName = "", onSaved, onCancel }: { food?:
         </Field>
       </div>
       <div className="grid grid-cols-4 gap-2">
-        <Field label="kcal">
-          <Input inputMode="decimal" value={v.kcal} onChange={set("kcal")} required />
+        <Field label="kJ">
+          <Input inputMode="decimal" value={v.kj} onChange={set("kj")} required />
         </Field>
         <Field label="Protein">
           <Input inputMode="decimal" value={v.protein} onChange={set("protein")} />

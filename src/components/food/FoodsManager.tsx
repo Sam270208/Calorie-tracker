@@ -5,6 +5,7 @@ import { ChevronRight, Plus, Search, Trash2 } from "lucide-react";
 import { deleteFood } from "@/app/(app)/food/actions";
 import { Sheet } from "@/components/client";
 import { Button, EmptyState, fmt } from "@/components/ui";
+import { fmtKj } from "@/lib/energy";
 import { FoodForm, type FoodRow } from "./FoodForm";
 
 export function FoodsManager({ foods }: { foods: FoodRow[] }) {
@@ -29,7 +30,7 @@ export function FoodsManager({ foods }: { foods: FoodRow[] }) {
 
       {foods.length === 0 ? (
         <EmptyState title="Your food database is empty" action={<Button variant="primary" onClick={() => setEditing("new")}>Add your first food</Button>}>
-          Add the foods you actually eat, with calories and macros per 100 g or per serving. They are yours alone, with no external database.
+          Add the foods you actually eat, with kilojoules and macros per 100 g or per serving. They are yours alone, with no external database.
         </EmptyState>
       ) : (
         <section className="card overflow-hidden">
@@ -47,8 +48,8 @@ export function FoodsManager({ foods }: { foods: FoodRow[] }) {
                       </span>
                     </span>
                     <span className="num text-[15px] font-semibold">
-                      {fmt(f.kcal)}
-                      <span className="font-sans text-[12px] font-normal text-faint">{` kcal`}</span>
+                      {fmtKj(f.kcal)}
+                      <span className="font-sans text-[12px] font-normal text-faint">{` kJ`}</span>
                     </span>
                     <ChevronRight size={16} className="shrink-0 text-faint" aria-hidden />
                   </span>

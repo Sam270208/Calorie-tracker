@@ -5,6 +5,7 @@ import { Badge, Disclosure, Field, Input, LinkButton, PageHeader, SectionTitle, 
 import { CatLabel } from "@/components/workouts/bits";
 import { MuscleMapCard } from "@/components/workouts/MuscleMapCard";
 import { db } from "@/lib/db";
+import { fmtKj } from "@/lib/energy";
 import { addDays, fmtDay, today, weekday } from "@/lib/dates";
 import { sessionPlan } from "@/lib/training";
 import { startOneOff, startProgramSession } from "./actions";
@@ -259,7 +260,7 @@ export default async function WorkoutsPage({ searchParams }: { searchParams: Pro
                     <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{w.type}</span>
                     <span className="num shrink-0 text-[13px] text-faint">
                       {fmtDay(w.date, { weekday: "short", day: "numeric" })} · {Math.round(w.durationMinutes)} min
-                      {w.calories != null ? ` · ${Math.round(w.calories)} kcal` : ""}
+                      {w.calories != null ? ` · ${fmtKj(w.calories)} kJ` : ""}
                     </span>
                   </li>
                 ))}

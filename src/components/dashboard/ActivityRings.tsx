@@ -121,7 +121,7 @@ export function ActivityCard({
         </dl>
       </div>
       <p className="mt-3 truncate border-t border-line pt-3 text-[13px] text-muted">
-        {`A full ring is ${usualLabel} (${fmt(usual)} steps)${kcal != null ? ` · ${signed(kcal)} kcal vs usual` : ""}`}
+        {`A full ring is ${usualLabel} (${fmt(usual)} steps)${kcal != null ? ` · ${signed(Math.round(kcalToKj(kcal)))} kJ vs usual` : ""}`}
       </p>
     </section>
   );
