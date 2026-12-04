@@ -34,6 +34,13 @@ There is no test runner yet. Typecheck + lint + build is the gate before a PR (t
 - Never point pentesting or bug-hunting tools at a site Sam doesn't own or isn't authorised to test.
 - If two tools do the same job, install only one.
 
+## Vibe-coding guardrails
+- One micro-feature per step: build it, verify it, then move on.
+- Commit after every working feature.
+- Before building any new screen, draw a rough wireframe in plain text and get Sam's OK first.
+- If the same fix has failed twice, stop. Tell Sam to start a fresh session and give Sam a short summary to paste in, instead of hammering the same approach.
+- After a feature is done, add a short "After launch" note: what could break, what to monitor.
+
 ## Skills in this repo (`.claude/skills/`)
 - `pre-pr-checks`: typecheck, lint and build before a PR.
 - `prisma-change`: change the database schema with a migration.
