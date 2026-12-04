@@ -44,4 +44,8 @@ next-env.d.ts
 # Agent skills installed with `npx skills` (third-party files, about 43 MB).
 # skills-lock.json records which ones and at which commit.
 .agents/
-.claude/skills/
+.claude/skills/*
+# ...except Ember's own workflow skills, which are committed:
+!.claude/skills/pre-pr-checks/
+!.claude/skills/prisma-change/
+!.claude/skills/ui-screen/
